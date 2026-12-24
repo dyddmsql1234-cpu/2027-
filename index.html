@@ -126,6 +126,13 @@ button[disabled]{opacity:.45;pointer-events:none}
 .muteb.mic.on{background:rgba(63,168,107,.85)}
 .muteb.mic.g{right:max(6px,env(safe-area-inset-right));top:calc(max(4px,env(safe-area-inset-top)) + 50px);padding:4px 10px;font-size:22px}
 .pl.talk{outline:3px solid #7be0a2;box-shadow:0 0 12px rgba(123,224,162,.7)}
+
+#b-gexit{position:absolute;left:max(6px,env(safe-area-inset-left));top:calc(max(4px,env(safe-area-inset-top)) + 54px);z-index:6;padding:3px 10px;font-size:13px;border-radius:12px;background:rgba(20,10,40,.55);color:var(--cream);border:2px solid rgba(255,255,255,.25)}
+#xconf{display:none;position:absolute;inset:0;z-index:30;background:rgba(10,5,30,.7);align-items:center;justify-content:center}
+#xconf.on{display:flex}
+#xconf .box{background:#2a2160;border:3px solid rgba(255,255,255,.3);border-radius:18px;padding:14px 22px;text-align:center;max-width:80%}
+#xconf #xc-t{font-size:20px;font-weight:700;margin-bottom:4px}
+#xconf .row{display:flex;gap:12px;justify-content:center;margin-top:10px}
 </style>
 <script>window.SB_CFG={url:"https://ohvsrigjqkkjirevfjsu.supabase.co",key:"sb_publishable_O-Si-eHX3DngvhNbZaILwA_4c5ee3Pd"};</script>
 </head><body>
@@ -224,6 +231,8 @@ button[disabled]{opacity:.45;pointer-events:none}
     <button class="abtn" id="bA">집기·놓기<small>꾹 = 던지기</small></button>
     <button class="abtn" id="bB">썰기<small>설거지도<br>꾹 누르기</small></button>
   </div>
+  <button id="b-gexit">나가기</button>
+  <div id="xconf"><div class="box"><div id="xc-t">게임에서 나갈까요?</div><div class="small" id="xc-s"></div><div class="row"><button id="xc-no" class="ghost">계속하기</button><button id="xc-yes" class="big">나가기</button></div></div></div>
   <div id="ov"></div>
   <div id="rot"><div class="phone">📱</div><div>폰을 <b>가로</b>로 돌려 주세요!</div><div class="small">가로 화면에서만 게임을 할 수 있어요</div></div>
 </section>
@@ -971,10 +980,36 @@ function beep(f,d,type,vol,delay){
     o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0+d+.02);
   }catch(e){}
 }
+let NB=null;
+function noiseBuf(){ if(NB) return NB; const n=AC.sampleRate*1.2|0; NB=AC.createBuffer(1,n,AC.sampleRate); const d=NB.getChannelData(0); for(let i=0;i<n;i++) d[i]=Math.random()*2-1; return NB; }
+function actx(){ if(MUTE) return false; try{ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); return true; }catch(e){ return false; } }
+/* 잡음 소리: 필터 종류, 중심 주파수, 길이, 음량, 지연, Q, 시작 위치 */
+function hiss(ft,fq,d,vol,delay,q,atk){
+  if(!actx()) return; try{
+    const t0=AC.currentTime+(delay||0), s=AC.createBufferSource(), fl=AC.createBiquadFilter(), g=AC.createGain();
+    s.buffer=noiseBuf(); fl.type=ft; fl.frequency.value=fq; fl.Q.value=q||1;
+    const a=atk||.005; g.gain.setValueAtTime(.0001,t0); g.gain.exponentialRampToValueAtTime(vol,t0+a); g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+    s.connect(fl); fl.connect(g); g.connect(AC.destination); s.start(t0,Math.random()*.5); s.stop(t0+d+.03);
+  }catch(e){}
+}
+/* 높이가 변하는 소리 */
+function glide(f0,f1,d,type,vol,delay){
+  if(!actx()) return; try{
+    const t0=AC.currentTime+(delay||0), o=AC.createOscillator(), g=AC.createGain();
+    o.type=type||'sine'; o.frequency.setValueAtTime(f0,t0); o.frequency.exponentialRampToValueAtTime(f1,t0+d);
+    g.gain.setValueAtTime(vol||.08,t0); g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+    o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0+d+.02);
+  }catch(e){}
+}
 const SND={
+  sizzle:(v)=>{ hiss('highpass',3500,.75,.10*v,0,.7,.08); hiss('bandpass',6500,.6,.07*v,.05,1.5,.06); },
+  bubble:(v)=>{ const f=190+Math.random()*260; glide(f,f*1.9,.09,'sine',.11*v); },
+  tap:()=>{ hiss('bandpass',1500,.05,.20,0,1.2,.002); glide(210,90,.07,'sine',.22); },
+  clink:()=>{ const f=2200+Math.random()*900; beep(f,.16,'sine',.07); beep(f*1.52,.12,'sine',.045,.012); hiss('highpass',5000,.05,.07,0,1,.002); setTimeout(()=>{ const g=2000+Math.random()*700; beep(g,.14,'sine',.055); },70+Math.random()*60); },
+  bell:()=>{ [[1318,0],[1760,.13]].forEach(([f,d])=>{ beep(f,.55,'sine',.14,d); beep(f*2,.35,'sine',.04,d); }); },
   pick:()=>beep(520,.07,'triangle'), put:()=>beep(360,.07,'triangle'), chop:()=>beep(150,.05,'square',.05), trash:()=>beep(200,.12,'sawtooth',.05),
   done:()=>{beep(880,.1,'triangle');beep(1180,.14,'triangle',.08,.09);}, burn:()=>beep(110,.4,'sawtooth',.07),
-  serve:()=>{[660,880,1320].forEach((f,i)=>beep(f,.16,'triangle',.09,i*.08));}, err:()=>beep(140,.14,'square',.05),
+  err:()=>beep(140,.14,'square',.05),
   nw:()=>{beep(1000,.08,'sine',.05);beep(800,.1,'sine',.05,.09);}, miss:()=>{beep(300,.2,'sawtooth',.05);beep(220,.25,'sawtooth',.05,.15);},
   throw:()=>beep(700,.12,'sine',.06),
   count:()=>beep(620,.14,'triangle',.09), go:()=>beep(1240,.3,'triangle',.1), end:()=>{[520,420,320].forEach((f,i)=>beep(f,.2,'triangle',.08,i*.15));}
@@ -1077,6 +1112,7 @@ async function joinRoom(){
   }catch(e){ console.warn(e); setErr('연결하지 못했어요. 인터넷을 확인해 주세요.'); if(NET){NET.close();NET=null;} $('#b-join').disabled=false; }
 }
 function leaveRoom(silent){
+  try{ $('#xconf').classList.remove('on'); }catch(e){}
   if(NET){ if(IS_HOST) send({t:'closed'}); else send({t:'leave'}); setTimeout(()=>{},0); }
   const n=NET; NET=null; setTimeout(()=>{ try{ n&&n.close(); }catch(e){} },150);
   voiceStop(); clearTimers(); IS_HOST=false; joined=false; G=null; S=newState(); shownPh=''; ROOM=''; SOLO=false;
@@ -1366,14 +1402,14 @@ function handleEv(e){
   const at=e.idx!==undefined?tilePos(e.idx):null;
   switch(e.k){
     case 'pick': SND.pick(); break; case 'put': SND.put(); break;
-    case 'chop': SND.chop(); if(at) addPart(at[0],at[1]-6,3,'#fffaf0',45,30); break;
+    case 'chop': SND.tap(); if(at) addPart(at[0],at[1]-6,3,'#fffaf0',45,30); break;
     case 'done': SND.done(); if(at) addPart(at[0],at[1]-8,10,'#ffe27a',60,20); break;
     case 'burn': SND.burn(); if(at) addPart(at[0],at[1]-8,10,'#555',30,40); if(S.ph==='prac'||S.ph==='main') toast('앗, 탔어요! 쓰레기통에 버려요',1500); break;
     case 'trash': SND.trash(); break;
     case 'throw': SND.throw(); break; case 'catch': SND.pick(); break; case 'drop': SND.put(); break;
-    case 'wash': SND.chop(); if(at) addPart(at[0],at[1]-8,4,'#bfe6ff',40,30); break;
+    case 'wash': SND.clink(); if(at) addPart(at[0],at[1]-8,4,'#bfe6ff',40,30); break;
     case 'dirty': SND.err(); if(at) addPart(at[0],at[1]-6,6,'#9c8458',30,20); break;
-    case 'serve': SND.serve(); if(at) addPart(at[0],at[1]-6,26,'#ffd54a',90,50); { const p=S.pl[e.id]; if(p) p.cheer=1.2; } break;
+    case 'serve': SND.bell(); if(at) addPart(at[0],at[1]-6,26,'#ffd54a',90,50); { const p=S.pl[e.id]; if(p) p.cheer=1.2; } break;
     case 'err': if(e.id===MYID){ SND.err(); toast(e.m,1400); } break;
     case 'miss': SND.miss(); toast('주문서를 놓쳤어요!',1300); break;
     case 'new': SND.nw(); break;
@@ -1454,13 +1490,26 @@ function fitCanvas(){
 }
 window.addEventListener('resize',fitCanvas);
 let lastT=performance.now(), tAcc=0;
+let ambT={sz:0,bb:0};
+function ambient(dt){
+  if(MUTE||!(S.ph==='prac'||S.ph==='main')) return;
+  const me=S.pl&&S.pl[MYID]; let sz=0, bb=0;
+  for(let i=0;i<S.st.length;i++){ const d=S.st[i]; if(!d) continue; const ch=chAt(i);
+    const x=i%COLS+.5, y=(i/COLS|0)+.5, dist=me?Math.hypot(me.x-x,me.y-y):3, v=Math.max(.3,Math.min(1,1.25-dist/8));
+    if(ch==='f'&&(d.i==='E'||d.i==='M'||d.i==='e'||d.i==='m')) sz=Math.max(sz,v);
+    if(ch==='o'&&(d.i==='T'||d.i==='S')) bb=Math.max(bb,d.i==='T'?v:v*.6);
+  }
+  ambT.sz-=dt; ambT.bb-=dt;
+  if(sz>0&&ambT.sz<=0){ SND.sizzle(sz); ambT.sz=.55; }
+  if(bb>0&&ambT.bb<=0){ SND.bubble(bb); ambT.bb=.11+Math.random()*.16; }
+}
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(.1,(now-lastT)/1000); lastT=now; tAcc+=dt;
   if(NET&&!IS_HOST&&joined&&now-lastHost>7000){ leaveRoom(true); setErr('방장과 연결이 끊겼어요'); }
   if(curScreen==='s-title') drawPreview(tAcc);
   else if(curScreen==='s-game'){
-    localUpdate(dt,now); smooth(dt); updPart(dt);
+    localUpdate(dt,now); smooth(dt); updPart(dt); ambient(dt);
     cx.setTransform(cv.width/W,0,0,cv.width/W,0,0); drawFrame(cx,tAcc,MYID); hud();
   } else if(curScreen==='s-result'){ if(S.saved!==undefined) updSave(); }
 }
@@ -1472,7 +1521,10 @@ function init(){
   $('#b-create').onclick=()=>createRoom(false); $('#b-solo').onclick=()=>createRoom(true); $('#b-join').onclick=joinRoom;
   $('#code').addEventListener('input',e=>{ e.target.value=e.target.value.replace(/\D/g,'').slice(0,4); });
   $('#b-rank').onclick=showBoard; $('#m-close').onclick=()=>$('#modal').classList.remove('on');
-  $('#b-start').onclick=hostStartTutorial; $('#b-leave').onclick=()=>leaveRoom(false); $('#b-exit').onclick=()=>leaveRoom(false);
+  $('#b-start').onclick=hostStartTutorial; $('#b-gexit').onclick=()=>{ $('#xc-s').textContent=SOLO?'':(IS_HOST?'방장이 나가면 방이 닫혀서 모두 게임이 끝나요.':'나가면 이번 판은 다시 들어올 수 있어요.'); $('#xconf').classList.add('on'); };
+  $('#xc-no').onclick=()=>$('#xconf').classList.remove('on');
+  $('#xc-yes').onclick=()=>{ $('#xconf').classList.remove('on'); leaveRoom(false); };
+  $('#b-leave').onclick=()=>leaveRoom(false); $('#b-exit').onclick=()=>leaveRoom(false);
   $('#b-again').onclick=hostBackToLobby;
   $('#b-copy').onclick=async()=>{ const u=location.origin+location.pathname+'?room='+ROOM+(FORCE_LOCAL&&QS.get('net')==='local'?'&net=local':''); try{ await navigator.clipboard.writeText(u); toast('초대 링크를 복사했어요!'); }catch(e){ prompt('이 링크를 복사해서 보내 주세요',u); } };
   $('#t-prev').onclick=()=>{ if(tutIdx>0){ tutIdx--; renderTut(); } }; $('#t-next').onclick=tutNext;
