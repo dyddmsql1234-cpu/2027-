@@ -1081,11 +1081,11 @@ function glide(f0,f1,d,type,vol,delay){
   }catch(e){}
 }
 const SND={
-  sizzle:(v)=>{ hiss('highpass',3500,.75,.10*v,0,.7,.08); hiss('bandpass',6500,.6,.07*v,.05,1.5,.06); },
+  sizzle:(v)=>{ hiss('bandpass',4200,.7,.032*v,0,.8,.1); hiss('highpass',6000,.55,.016*v,.06,.7,.08); },
   bubble:(v)=>{ const f=190+Math.random()*260; glide(f,f*1.9,.09,'sine',.11*v); },
-  tap:()=>{ hiss('bandpass',1500,.05,.20,0,1.2,.002); glide(210,90,.07,'sine',.22); },
-  clink:()=>{ const f=2200+Math.random()*900; beep(f,.16,'sine',.07); beep(f*1.52,.12,'sine',.045,.012); hiss('highpass',5000,.05,.07,0,1,.002); setTimeout(()=>{ const g=2000+Math.random()*700; beep(g,.14,'sine',.055); },70+Math.random()*60); },
-  bell:()=>{ [[1318,0],[1760,.13]].forEach(([f,d])=>{ beep(f,.55,'sine',.14,d); beep(f*2,.35,'sine',.04,d); }); },
+  tap:()=>{ hiss('bandpass',1500,.05,.08,0,1.2,.002); glide(210,90,.07,'sine',.11); },
+  clink:()=>{ const f=2200+Math.random()*900; beep(f,.16,'sine',.05); beep(f*1.52,.12,'sine',.03,.012); hiss('highpass',5000,.05,.03,0,1,.002); setTimeout(()=>{ const g=2000+Math.random()*700; beep(g,.14,'sine',.04); },70+Math.random()*60); },
+  bell:()=>{ [[1318,0],[1760,.13]].forEach(([f,d])=>{ beep(f,.55,'sine',.09,d); beep(f*2,.35,'sine',.025,d); }); },
   pick:()=>beep(520,.07,'triangle'), put:()=>beep(360,.07,'triangle'), chop:()=>beep(150,.05,'square',.05), trash:()=>beep(200,.12,'sawtooth',.05),
   done:()=>{beep(880,.1,'triangle');beep(1180,.14,'triangle',.08,.09);}, burn:()=>beep(110,.4,'sawtooth',.07),
   err:()=>beep(140,.14,'square',.05),
