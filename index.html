@@ -133,6 +133,8 @@ button[disabled]{opacity:.45;pointer-events:none}
 #xconf .box{background:#2a2160;border:3px solid rgba(255,255,255,.3);border-radius:18px;padding:14px 22px;text-align:center;max-width:80%}
 #xconf #xc-t{font-size:20px;font-weight:700;margin-bottom:4px}
 #xconf .row{display:flex;gap:12px;justify-content:center;margin-top:10px}
+
+#b-skip{display:none;position:absolute;left:max(6px,env(safe-area-inset-left));top:calc(max(4px,env(safe-area-inset-top)) + 84px);z-index:6;padding:3px 10px;font-size:13px;border-radius:12px;background:rgba(255,176,46,.9);color:#2a1a14;border:2px solid rgba(255,255,255,.5);font-weight:700}
 </style>
 <script>window.SB_CFG={url:"https://ohvsrigjqkkjirevfjsu.supabase.co",key:"sb_publishable_O-Si-eHX3DngvhNbZaILwA_4c5ee3Pd"};</script>
 </head><body>
@@ -233,6 +235,7 @@ button[disabled]{opacity:.45;pointer-events:none}
     <button class="abtn" id="bB">썰기<small>설거지도<br>꾹 누르기</small></button>
   </div>
   <button id="b-gexit">나가기</button>
+  <button id="b-skip">연습 건너뛰기 ▶▶</button>
   <div id="xconf"><div class="box"><div id="xc-t">게임에서 나갈까요?</div><div class="small" id="xc-s"></div><div class="row"><button id="xc-no" class="ghost">계속하기</button><button id="xc-yes" class="big">나가기</button></div></div></div>
   <div id="ov"></div>
   <div id="rot"><div class="phone">📱</div><div>폰을 <b>가로</b>로 돌려 주세요!</div><div class="small">가로 화면에서만 게임을 할 수 있어요</div></div>
@@ -1396,6 +1399,8 @@ function updTutWait(){
   w.textContent=tutReady?('준비 완료 '+(rd||0)+' / '+(rn||0)+'명'+(IS_HOST&&rd<rn?' · 모두 준비하면 자동으로 시작해요':'')):'';
   let f=$('#t-force'); if(!f){ f=document.createElement('button'); f.id='t-force'; f.className='ghost'; f.textContent='기다리지 않고 바로 시작'; f.onclick=()=>{ if(IS_HOST&&S.ph==='tut') beginRound('prac'); }; w.after(f); }
   f.style.display=(IS_HOST&&tutReady)?'':'none';
+  let k=$('#t-skip'); if(!k){ k=document.createElement('button'); k.id='t-skip'; k.className='ghost'; k.textContent='연습 건너뛰고 바로 본 게임 ▶▶'; k.onclick=()=>{ tryLandscape(); if(IS_HOST&&S.ph==='tut') beginRound('main'); }; f.after(k); }
+  k.style.display=IS_HOST?'':'none';
 }
 function tutNext(){
   if(tutIdx<TUT_N-1){ tutIdx++; renderTut(); return; }
@@ -1520,6 +1525,7 @@ function hud(){
   const me=S.pl[MYID]; $('#hint').textContent=(S.ph==='prac'&&me)?(me.hold?(HINT[me.hold[0]==='B'?(bowlParts(me.hold).soup?'Bs':'B0'):me.hold]||''):'재료 상자 앞에서 A를 톡 눌러 집어요'):'';
   if(S.ph==='main'&&me) $('#hint').textContent='';
   $('#hint').style.display=$('#hint').textContent?'block':'none';
+  $('#b-skip').style.display=(IS_HOST&&(S.ph==='prac'||S.ph==='pcount'))?'block':'none';
   // 오버레이
   if(k!==ovKey){ ovKey=k; const ov=$('#ov');
     if(S.ph==='pcount'||S.ph==='mcount'){ const main=S.ph==='mcount'; ov.innerHTML='<div class="box"><h2>'+(main?'본 게임':'연습 게임')+'</h2><div class="big3">'+Math.max(1,S.cd)+'</div><div>'+(main?'주문서를 최대한 많이 넘겨요!':'이번 판은 기록에 남지 않아요')+'</div></div>'; ov.classList.add('on'); }
@@ -1601,7 +1607,8 @@ function init(){
   $('#b-create').onclick=()=>createRoom(false); $('#b-solo').onclick=()=>createRoom(true); $('#b-join').onclick=joinRoom;
   $('#code').addEventListener('input',e=>{ e.target.value=e.target.value.replace(/\D/g,'').slice(0,4); });
   $('#b-rank').onclick=showBoard; $('#m-close').onclick=()=>$('#modal').classList.remove('on');
-  $('#b-start').onclick=hostStartTutorial; $('#b-gexit').onclick=()=>{ $('#xc-s').textContent=SOLO?'':(IS_HOST?'방장이 나가면 방이 닫혀서 모두 게임이 끝나요.':'나가면 이번 판은 다시 들어올 수 있어요.'); $('#xconf').classList.add('on'); };
+  $('#b-start').onclick=hostStartTutorial; $('#b-skip').onclick=()=>{ tryLandscape(); if(IS_HOST&&(S.ph==='prac'||S.ph==='pcount')) beginRound('main'); };
+  $('#b-gexit').onclick=()=>{ $('#xc-s').textContent=SOLO?'':(IS_HOST?'방장이 나가면 방이 닫혀서 모두 게임이 끝나요.':'나가면 이번 판은 다시 들어올 수 있어요.'); $('#xconf').classList.add('on'); };
   $('#xc-no').onclick=()=>$('#xconf').classList.remove('on');
   $('#xc-yes').onclick=()=>{ $('#xconf').classList.remove('on'); leaveRoom(false); };
   $('#b-leave').onclick=()=>leaveRoom(false); $('#b-exit').onclick=()=>leaveRoom(false);
