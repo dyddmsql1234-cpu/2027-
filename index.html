@@ -321,14 +321,14 @@ button[disabled]{opacity:.45;pointer-events:none}
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const COLS=14, ROWS=6, T=36, TOP=50, W=COLS*T, H=TOP+ROWS*T;
 // # 작업대  X 못 쓰는 칸  g 가래떡 e 달걀 m 고기 k 김 p 대파 b 그릇선반 | c 도마 f 불판 o 국솥 s 서빙 t 쓰레기통 r 반납대(더러운 그릇) w 싱크대
-// 재료=왼쪽 줄(g k e m)+위 왼쪽 p / 썰기(도마)=위 / 국존=위(그릇 b, 싱크 w) + 오른쪽·아래 오른쪽(국솥 o, 반납대 r) / 굽기(불판)=아래 / 소화기 x=불판 옆(2단계부터) / 제출 s=위 오른쪽
+// 재료=왼쪽 줄 / 불존=위(고기 m·달걀 e 재료 → 불판 f ×4 → 소화기 x) / 제출 s=위 오른쪽 / 아래줄=썰기(도마 c ×4) → 국솥 o ×4 → 그릇 b → 싱크 w w → 반납대 r / 쓰레기통 t=오른쪽
 const MAP=[
- 'XpccccbwwssssX',
- 'g............r',
- 'k.....###....o',
- 'e............o',
- 'm............o',
- 'Xffffxt#####oX'];
+ 'Xmeffffx#ssssX',
+ 't.............',
+ 'p....####.....',
+ 'k.............',
+ 'g.............',
+ 'XccccoooobwwrX'];
 // X = 쓸 수 없는 칸(모서리)
 const SPAWN=[[5.5,3.5],[6.5,3.5],[7.5,3.5]];
 const WASH=3.2, RANGE=5, TSPD=11;
@@ -346,6 +346,9 @@ const TOPS=['e','k','m','p'];
 const TOPN={e:'달걀',k:'김',m:'고기',p:'대파'};
 const SPD=3.7, RAD=0.3;
 
+// 위생검사관: 오른쪽 조리실 문(d)에서 나와 왼쪽으로 걸어가요. hgT = 남은 초(5→0)
+function inspPos(hgT){ const fr=Math.max(0,Math.min(1,1-hgT/5)), k=Math.min(1,fr/.15), e=k*k*(3-2*k);
+  return [13.5-fr*11.9, 3+.4*e+Math.sin(fr*Math.PI*3)*.5*e]; }
 function solid(tx,ty){ if(tx<0||ty<0||tx>=COLS||ty>=ROWS) return true; return MAP[ty][tx]!=='.'; }
 function blockedAt(x,y){
   const x0=Math.floor(x-RAD),x1=Math.floor(x+RAD),y0=Math.floor(y-RAD),y1=Math.floor(y+RAD);
@@ -699,7 +702,7 @@ function hostTick(dt,now){
     const p=S.pl[id];
     if(now-(p.tin||0)>700) p.in={dx:0,dy:0,b:0,a:0};
     if(p.in.a){ const l=Math.hypot(p.in.dx,p.in.dy); if(l>=.1){ p.fx=p.in.dx/l; p.fy=p.in.dy/l; } p.mv=false; }
-    else { const oth=[]; for(const q in S.pl) if(q!==id) oth.push([S.pl[q].x,S.pl[q].y]); stepMove(p,p.in.dx,p.in.dy,dt,oth); }
+    else { const oth=[]; for(const q in S.pl) if(q!==id) oth.push([S.pl[q].x,S.pl[q].y]); if(S.hg===1&&S.stg===3) oth.push(inspPos(S.hgT)); stepMove(p,p.in.dx,p.in.dy,dt,oth); }
     p.ch=0;
     if(p.in.b&&!p.in.a){
       const idx=targetIdx(p);
@@ -997,6 +1000,15 @@ function drawFrame(c,t,meId){
     if(ti>=0){ const px=(ti%COLS)*T, py=TOP+Math.floor(ti/COLS)*T; c.strokeStyle='rgba(255,236,120,'+(.65+.3*Math.sin(t*8))+')'; c.lineWidth=3; rrPath(c,px+1,py+1,T-2,T-2,5); c.stroke(); }
   }
   // 바닥 물건
+  // 조리실 문: 오른쪽 벽 선 + 가운데 문 부분(굵고 색이 달라요)
+  { const op=S.hg===1&&S.stg===3&&PH_PLAY.includes(S.ph), wx=COLS*T-3, y0=TOP+T, y1=TOP+(ROWS-1)*T, d0=TOP+2*T+4, d1=TOP+4*T-4;
+    c.save(); c.lineCap='butt';
+    c.strokeStyle='#5b4636'; c.lineWidth=3; c.beginPath(); c.moveTo(wx,y0); c.lineTo(wx,d0); c.moveTo(wx,d1); c.lineTo(wx,y1); c.stroke();
+    if(op){ c.fillStyle='rgba(255,226,120,'+(.25+.12*Math.sin(t*10))+')'; c.fillRect(wx-18,d0,18,d1-d0);
+      c.strokeStyle='#e9b949'; c.lineWidth=2; c.beginPath(); c.moveTo(wx,d0); c.lineTo(wx-20,d0+8); c.stroke(); c.strokeStyle='rgba(233,185,73,.7)'; c.lineWidth=1; c.beginPath(); c.arc(wx,d0,22,Math.PI*.5,Math.PI*.78); c.stroke(); }
+    else { c.strokeStyle='#c98a3c'; c.lineWidth=7; c.beginPath(); c.moveTo(wx,d0); c.lineTo(wx,d1); c.stroke(); c.strokeStyle='#f0c36e'; c.lineWidth=2; c.beginPath(); c.moveTo(wx-1,d0+3); c.lineTo(wx-1,d1-3); c.stroke(); }
+    c.fillStyle='#3b2a1c'; c.fillRect(wx-3,d0-2,6,3); c.fillRect(wx-3,d1-1,6,3);
+    c.restore(); }
   S.fl.forEach(fi=>{ const gx=fi.x*T, gy=TOP+fi.y*T; ell(c,gx,gy+7,8,3,'rgba(0,0,0,.25)'); drawItem(c,fi.i,gx,gy,.85); if(S.hg===1){ c.strokeStyle='rgba(255,60,60,'+(.5+.45*Math.sin(t*14))+')'; c.lineWidth=3; c.beginPath(); c.arc(gx,gy,15,0,Math.PI*2); c.stroke(); } });
   // 조준 화살표
   if(window.AIMING&&me){ drawAim(c,me,t); }
@@ -1012,7 +1024,7 @@ function drawFrame(c,t,meId){
     if(TALK[id]){ ell(c,gx+nw/2+6,gy-41,6,6,'#7be0a2','#fff',1.2); txt(c,'♪',gx+nw/2+6,gy-41,9,'#14532d'); }
   });
   // 위생검사관 (3단계)
-  if(S.hg===1&&S.stg===3){ const fr=Math.max(0,Math.min(1,1-S.hgT/5)), ix=1.6+fr*10.6, iy=3.3+Math.sin(fr*Math.PI*3)*.9, gx=ix*T, gy=TOP+iy*T+10;
+  if(S.hg===1&&S.stg===3){ const ip=inspPos(S.hgT), ix=ip[0], iy=ip[1], gx=ix*T, gy=TOP+iy*T+10;
     drawChar(c,gx,gy,.95,INSP_AV,{fx:1,fy:0,t,mv:true});
     c.font='11px Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif'; const nw=c.measureText('위생검사관').width+10;
     rr(c,gx-nw/2,gy-48,nw,14,7,'rgba(210,40,50,.95)'); txt(c,'위생검사관',gx,gy-41,11,'#fff'); txt(c,'🔍',gx+14,gy-18+Math.sin(t*10)*2,14,'#fff'); }
@@ -1593,7 +1605,7 @@ function localUpdate(dt,now){
   if(IS_HOST){ p.in={dx:play?IN.dx:0,dy:play?IN.dy:0,b:play?IN.b:0,a:play?IN.a:0}; p.tin=now; }
   else if(play){
     if(IN.a){ if(IN.dx||IN.dy){ p.fx=IN.dx; p.fy=IN.dy; } p.mv=false; }
-    else { const tmp={x:p.mx,y:p.my,fx:p.fx,fy:p.fy,mv:false}; { const oth=[]; for(const q in S.pl) if(q!==MYID) oth.push([S.pl[q].rx,S.pl[q].ry]); stepMove(tmp,IN.dx,IN.dy,dt,oth); }
+    else { const tmp={x:p.mx,y:p.my,fx:p.fx,fy:p.fy,mv:false}; { const oth=[]; for(const q in S.pl) if(q!==MYID) oth.push([S.pl[q].rx,S.pl[q].ry]); if(S.hg===1&&S.stg===3) oth.push(inspPos(S.hgT)); stepMove(tmp,IN.dx,IN.dy,dt,oth); }
       p.mx=tmp.x; p.my=tmp.y; p.mv=tmp.mv; if(tmp.mv){ p.fx=tmp.fx; p.fy=tmp.fy; } }
     const ch=IN.dx!==lastSent.dx||IN.dy!==lastSent.dy||IN.b!==lastSent.b||IN.a!==lastSent.a;
     if((ch&&now-lastSentT>55)||now-lastSentT>250){ lastSent={dx:IN.dx,dy:IN.dy,b:IN.b,a:IN.a}; lastSentT=now; send({t:'in',dx:IN.dx,dy:IN.dy,b:IN.b,a:IN.a}); }
