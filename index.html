@@ -170,6 +170,14 @@ body.replay #ctl,body.replay #b-skip,body.replay #rot,body.replay #hint{display:
 #rp-bar button{padding:2px 9px;font-size:12px;min-height:0;line-height:1.5;border-radius:10px}
 #rp-bar{padding:4px 8px;gap:5px;opacity:.9}
 #b-big{display:none;position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:90;background:#ffd54a;color:#4a2a00;border:2px solid #fff3b0;border-radius:20px;padding:6px 16px;font-size:15px;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+#b-rec{position:absolute;left:max(6px,env(safe-area-inset-left));top:calc(max(4px,env(safe-area-inset-top)) + 90px);z-index:6;padding:3px 10px;font-size:13px;border-radius:12px;background:rgba(20,10,40,.55);color:var(--cream);border:2px solid rgba(255,255,255,.4)}
+#b-rec.on,#b-rec-l.on{background:#d33a3a;color:#fff;border-color:#ffb3b3}
+body.replay #b-rec{display:none!important}
+body.rpv #rp-bar button,body.rpv #rp-slider,body.rpv #rp-spd,body.rpv #rp-time{display:none}
+body.rpv #rp-bar #rp-close{display:inline-block}
+body.rpv #rp-info{max-width:60vw;font-size:12px;opacity:1}
+#adm select{background:#3a2766;color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:2px 6px}
+.adr button.sm{padding:4px 8px;font-size:13px}
 </style>
 <script>window.SB_CFG={url:"https://ohvsrigjqkkjirevfjsu.supabase.co",key:"sb_publishable_O-Si-eHX3DngvhNbZaILwA_4c5ee3Pd"};</script>
 </head><body>
@@ -205,6 +213,8 @@ body.replay #ctl,body.replay #b-skip,body.replay #rot,body.replay #hint{display:
     <div class="small">3~4명이 다 모이면 시작해요. 한두 명이어도 시작할 수 있어요.<br>오른쪽 위 🎤 버튼으로 마이크를 켜고 끌 수 있어요 (이어폰 추천)</div>
   </div>
   <div class="small" id="l-wait">방장이 시작하길 기다려요…<br>오른쪽 위 🎤 버튼으로 마이크를 켜고 끌 수 있어요 (이어폰 추천)</div>
+  <button id="b-rec-l" class="ghost">⏺ 녹화하기</button>
+  <div class="small" id="l-rec-n">녹화는 선택이에요. 켠 사람 폰에서만 녹화되고, 1~3단계 점수가 나오면 자동 저장돼요.</div>
   <button id="b-leave" class="ghost">나가기</button>
 </section>
 
@@ -250,7 +260,7 @@ body.replay #ctl,body.replay #b-skip,body.replay #rot,body.replay #hint{display:
       <h3>7. 주문서 · 승부</h3>
       <div>화면 위쪽 <b>주문서</b>에 필요한 고명이 나와요.<br>시간이 줄어들고, 다 지나면 놓쳐요.<br>고명이 <b>4개 다 들어간</b> 주문서는 <b>⭐2점</b>!</div>
       <canvas id="c-order" width="300" height="80"></canvas>
-      <div>먼저 <b>연습 게임 1번</b>(2분, 기록 안 됨) 뒤<br><b>본 게임 3단계</b>(4분 → 5분 → 6분)에서 <b>주문서를 몇 개 넘기는지</b> 합산으로 승부가 나요!<br>단계마다 새 규칙이 하나씩 늘어요.</div>
+      <div>먼저 <b>연습 게임 1번</b>(2분, 기록 안 됨) 뒤<br><b>본 게임 3단계</b>(3분 → 4분 → 5분)에서 <b>주문서를 몇 개 넘기는지</b> 합산으로 승부가 나요!<br>단계마다 새 규칙이 하나씩 늘어요.</div>
     </div>
     <div class="dots" id="t-dots"></div>
     <div class="row"><button id="t-prev" class="ghost">◀ 이전</button><button id="t-next" class="big sm" style="flex:1">다음 ▶</button></div>
@@ -282,6 +292,7 @@ body.replay #ctl,body.replay #b-skip,body.replay #rot,body.replay #hint{display:
   </div>
   <div id="hyg"><b>🚨 위생검사</b><small>바닥 재료·반납대 그릇 1개당 -1점</small></div>
   <button id="b-gexit">나가기</button>
+  <button id="b-rec">⏺ 녹화하기</button>
   <div id="rp-bar"><button id="rp-play" class="sm">⏸</button><input id="rp-slider" type="range" min="0" max="1" value="0"><span id="rp-time">0:00</span><span id="rp-spd"><button class="ghost sm" data-v="1">1x</button><button class="ghost sm" data-v="2">2x</button><button class="ghost sm" data-v="4">4x</button><button class="ghost sm" data-v="8">8x</button></span><small id="rp-info"></small><button id="rp-close" class="ghost sm">닫기</button></div>
   <button id="b-skip">연습 건너뛰기 ▶▶</button>
   <div id="xconf"><div class="box"><div id="xc-t">게임에서 나갈까요?</div><div class="small" id="xc-s"></div><div class="row"><button id="xc-no" class="ghost">계속하기</button><button id="xc-yes" class="big">나가기</button></div></div></div>
@@ -291,7 +302,7 @@ body.replay #ctl,body.replay #b-skip,body.replay #rot,body.replay #hint{display:
 
 <div id="adm"><div class="card">
   <div id="adm-login"><h3>🔒 관리자</h3><input id="adm-pw" type="password" placeholder="관리자 비밀번호" autocomplete="off"><div class="row"><button id="adm-go" class="big">확인</button><button id="adm-x" class="ghost">닫기</button></div></div>
-  <div id="adm-list" style="display:none"><h3>🎬 저장된 경기 기록</h3><div id="adm-rows"></div><button id="adm-x2" class="ghost sm" style="align-self:center">닫기</button></div>
+  <div id="adm-list" style="display:none"><h3>🎬 저장된 경기 기록</h3><div class="small" style="margin-bottom:6px">💾 영상 저장 속도 <select id="adm-spd"><option value="1">1배 (소리·목소리 또렷)</option><option value="2">2배</option><option value="4" selected>4배</option><option value="8">8배 (빠르게 · 소리 빠름)</option></select><br>영상은 경기 시간÷속도만큼 걸려요. 만드는 동안 화면을 켜 두세요. 소리(목소리·효과음)는 속도가 빠를수록 같이 빨라져요.</div><div id="adm-rows"></div><button id="adm-x2" class="ghost sm" style="align-self:center">닫기</button></div>
   <div class="err" id="adm-err"></div>
 </div></div>
 
@@ -363,7 +374,7 @@ const MAP=[
 // X = 쓸 수 없는 칸(모서리)
 const SPAWN=[[5.5,4.5],[6.5,4.5],[7.5,4.5],[8.5,4.5]];
 const WASH=1.6, TAPF=.25, SWPX=170, RANGE=5, TSPD=11;
-const PRAC_T=120, STG_T=[240,300,360];           // 연습 2분 / 1단계 4분 / 2단계 5분 / 3단계 6분
+const PRAC_T=120, STG_T=[180,240,300];           // 연습 2분 / 1단계 3분 / 2단계 4분 / 3단계 5분
 const XFIRE=5, SPREAD=7, EXT_T=1.5;              // 탄 음식 방치 -> 불 / (번지기 없음) / 소화기로 꾹 눌러 끄는 시간
 const HG_AT=[.33,.7];                            // 3단계 위생검사 시점(단계 시간 비율)
 const XIDX=(()=>{ for(let y=0;y<MAP.length;y++){ const x=MAP[y].indexOf('x'); if(x>=0) return y*COLS+x; } return -1; })();
@@ -1087,7 +1098,7 @@ function drawAim(c,me,t){
 
 /* ===================== 음성 대화 (WebRTC, 최대 4명 직접 연결) ===================== */
 const ICE_CFG={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
-const VPC={}, PEND={}, ANS={}, TALK={}, VFAIL={}, TT={};
+const VPC={}, PEND={}, ANS={}, TALK={}, VFAIL={}, TT={}, VSRC={};
 let micStream=null, micOn=false, voiceTimer=null, talkTimer=null;
 
 function voiceActive(){ return !!NET&&!SOLO&&(joined||IS_HOST)&&typeof RTCPeerConnection!=='undefined'; }
@@ -1140,7 +1151,7 @@ async function vSignal(m){
 function vWatch(id,stream){
   try{
     if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)();
-    const src=AC.createMediaStreamSource(stream), an=AC.createAnalyser(); an.fftSize=256; src.connect(an);
+    const src=AC.createMediaStreamSource(stream), an=AC.createAnalyser(); an.fftSize=256; src.connect(an); VSRC[id]=src; if(typeof RAUD!=='undefined'&&RAUD.dest){ try{ src.connect(RAUD.dest); }catch(e){} }
     ANS[id]={an,buf:new Uint8Array(an.frequencyBinCount)};
   }catch(e){}
 }
@@ -1199,16 +1210,45 @@ function voiceStop(){
    관리자 비밀번호로 목록을 열고 그대로 다시 재생해요. 영상이 아니라 "움직임 기록"이라 용량이 아주 작아요. */
 const RPC_CHUNK=300000;           // 한 번에 올리는 글자 수
 let RPREC=null;                   // 녹화 중인 기록
+let RAUD={dest:null,mr:null,chunks:[],t0:0,mime:'',stopP:null};
+let RPON=false;                   // 녹화 버튼 (켠 사람의 폰에서만 녹화해요)
 let RPL=null;                     // 재생 중인 기록
 let ADMPW='';                     // 관리자 비밀번호 (이 화면을 닫으면 사라져요, 저장 X)
 
 function rpReset(){ RPREC=null; }
+/* 마이크(내 목소리) + 친구 목소리 + 게임 효과음을 하나로 섞어서 녹음해요 (녹화를 켠 사람 폰에서만) */
+function raStart(){
+  try{
+    if(RAUD.mr) return; if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume();
+    if(typeof MediaRecorder==='undefined'||!AC.createMediaStreamDestination) return;
+    const mt=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t))||''; RAUD.mime=mt;
+    RAUD.dest=AC.createMediaStreamDestination(); outNode().connect(RAUD.dest); for(const id in VSRC){ try{ VSRC[id].connect(RAUD.dest); }catch(e){} }
+    RAUD.chunks=[]; const mr=new MediaRecorder(RAUD.dest.stream,{mimeType:mt||undefined,audioBitsPerSecond:24000});
+    mr.ondataavailable=e=>{ if(e.data&&e.data.size) RAUD.chunks.push(e.data); }; mr.start(2000); RAUD.mr=mr; RAUD.t0=performance.now();
+  }catch(e){ RAUD.mr=null; }
+}
+function raStop(keep){            // 소리 녹음을 끝내고 파일(Blob)을 돌려줘요
+  if(RAUD.stopP) return RAUD.stopP;
+  const mr=RAUD.mr; if(!mr) return Promise.resolve(null);
+  RAUD.stopP=new Promise(res=>{ mr.onstop=()=>{ const bl=keep&&RAUD.chunks.length?new Blob(RAUD.chunks,{type:RAUD.mime||'audio/webm'}):null; try{ outNode().disconnect(RAUD.dest); }catch(e){} for(const id in VSRC){ try{ VSRC[id].disconnect(RAUD.dest); }catch(e){} } RAUD.mr=null; RAUD.dest=null; RAUD.chunks=[]; RAUD.stopP=null; res(bl); }; try{ mr.stop(); }catch(e){ RAUD.mr=null; RAUD.stopP=null; res(null); } });
+  return RAUD.stopP;
+}
+function blobB64(b){ return new Promise(res=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]||''); r.onerror=()=>res(''); r.readAsDataURL(b); }); }
+function setRec(on){ RPON=!!on; if(RPON) raStart(); else { rpReset(); raStop(false); } updRec(); }
+function updRec(){ const show=!SOLO&&(joined||IS_HOST)&&!RPL; ['#b-rec','#b-rec-l'].forEach(id=>{ const b=$(id); if(!b) return; b.style.display=show?'':'none'; b.textContent=RPON?'🔴 녹화 중':'⏺ 녹화하기'; b.classList.toggle('on',RPON); }); }
+/* 나가거나 연결이 끊길 때, 녹화 중이었다면 지금까지의 기록을 저장해요 */
+function rpAbort(){
+  if(!RPON||!RPREC||RPREC.fr.length<300||SOLO||FORCE_LOCAL&&!QS.get('rptest')) return;
+  const names=Object.values(S.pl).map(p=>p.name), team=((S.tm||names.join('·')).slice(0,28))+' (중간 저장)';
+  rpSave(team,names.length?names:['?'],Math.max(0,Math.min(200,S.sc|0)),(S.ss||[0,0,0]).map(v=>Math.max(0,Math.min(200,v|0))).slice(0,3)).then(rpDone);
+}
 function rpFrame(m){
+  if(!RPON) return;
   if(S.kind!=='main'||!(S.ph==='mcount'||S.ph==='main')) return;
-  if(!RPREC){ if(S.stg!==1) return; RPREC={prev:{},fr:[],pl:null}; }
+  if(!RPREC){ RPREC={prev:{},fr:[],pl:null}; }
   if(!RPREC.pl||RPREC.pl.length!==Object.keys(S.pl).length) RPREC.pl=Object.values(S.pl).map(p=>({id:p.id,name:p.name,av:p.av,slot:p.slot}));
   const f={}; for(const k in m){ if(k==='t') continue; const v=JSON.stringify(m[k]); if(RPREC.prev[k]!==v){ RPREC.prev[k]=v; f[k]=m[k]; } }
-  RPREC.fr.push(f);
+  f.ta=Math.round(performance.now()-RAUD.t0); RPREC.fr.push(f);
 }
 function bytesToB64(u8){ let s=''; for(let i=0;i<u8.length;i+=0x8000) s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(s); }
 function b64ToBytes(b){ const s=atob(b), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; }
@@ -1227,10 +1267,12 @@ async function sbRpc(name,args){
 /* 점수가 나온 뒤 방장이 호출: 기록을 압축해서 올려요 (실패해도 게임엔 영향 없음) */
 async function rpSave(team,names,score,ss){
   const rec=RPREC; RPREC=null;
+  const ab=await raStop(true); let aud='', amime='';
+  if(ab&&ab.size>2000&&rec&&rec.fr.length&&rec.fr[0].ta!==undefined){ aud=await blobB64(ab); amime=ab.type||''; }
   if(!rec||rec.fr.length<50||!SBC) return 'skip';
-  const text=JSON.stringify({v:1,pl:rec.pl,team,score,ss,fr:rec.fr}), enc=await gzipStr(text);
+  const text=JSON.stringify({v:2,pl:rec.pl,team,score,ss,fr:rec.fr,aud,amime}), enc=await gzipStr(text);
   const parts=[]; for(let i=0;i<enc.length;i+=RPC_CHUNK) parts.push(enc.slice(i,i+RPC_CHUNK));
-  if(parts.length>20) return 'big';
+  if(parts.length>40) return 'big';
   const run=rid()+Date.now().toString(36);
   for(let t=0;t<2;t++){
     try{
@@ -1266,18 +1308,19 @@ function admRows(rows){
     const d=new Date(r.created_at), ds=(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
     const el=document.createElement('div'); el.className='adr';
     el.innerHTML='<div class="ai"><b>'+esc(r.team_name)+'</b><small>'+ds+' · '+esc(r.members)+'</small><small>'+r.score+'개 ('+(r.ss||[]).join(' · ')+') · '+fmtDur(r.dur||0)+'</small></div>';
-    const pl=document.createElement('button'); pl.className='sm'; pl.textContent='▶ 보기'; pl.onclick=()=>admPlay(r,pl);
+    const pl=document.createElement('button'); pl.className='sm'; pl.textContent='▶ 보기'; pl.onclick=()=>admPlay(r,pl,0);
+    const dn=document.createElement('button'); dn.className='ghost sm'; dn.textContent='💾 영상'; dn.onclick=()=>admPlay(r,dn,+$('#adm-spd').value||4);
     const del=document.createElement('button'); del.className='ghost sm'; del.textContent='🗑'; let sure=0;
     del.onclick=async()=>{ if(!sure){ sure=1; del.textContent='정말?'; setTimeout(()=>{ sure=0; del.textContent='🗑'; },2500); return; }
       try{ const x=await sbRpc('tteok_admin_delete',{p_pw:ADMPW,p_id:r.id}); if(x&&x.ok) el.remove(); }catch(e){ admErr('삭제하지 못했어요'); } };
-    el.append(pl,del); box.appendChild(el); });
+    el.append(pl,dn,del); box.appendChild(el); });
 }
-async function admPlay(r,btn){
+async function admPlay(r,btn,vid){
   const old=btn.textContent; btn.disabled=true; admErr('');
   try{
     let all=''; for(let i=0;i<r.parts;i++){ btn.textContent='불러오는 중 '+(i+1)+'/'+r.parts; const x=await sbRpc('tteok_admin_part',{p_pw:ADMPW,p_id:r.id,p_idx:i}); if(!x||!x.ok) throw new Error('part'); all+=x.data; }
-    const data=JSON.parse(await gunzipStr(all)); admClose(); rpPlay(data);
-  }catch(e){ admErr('기록을 열지 못했어요'); }
+    const data=JSON.parse(await gunzipStr(all)); data.team=data.team||r.team_name; $('#adm').classList.remove('on'); rpPlay(data); if(vid) rpvStart(vid);
+  }catch(e){ console.warn('admPlay',e&&e.message); admErr('기록을 열지 못했어요'); }
   btn.disabled=false; btn.textContent=old;
 }
 
@@ -1287,7 +1330,9 @@ function rpPlay(d){
   for(let i=0;i<fr.length;i++){ Object.assign(cur,fr[i]); if(i%50===0) keys[i/50]=JSON.parse(JSON.stringify(cur)); }
   Object.assign(S,newState());
   d.pl.forEach(q=>{ S.pl[q.id]=makePlayer(q.id,q.name,q.av,q.slot); });
-  RPL={d,fr,keys,i:0,cur:{},acc:0,speed:1,paused:false,done:false};
+  RPL={d,fr,keys,i:0,cur:{},acc:0,speed:1,paused:false,done:false,au:null};
+  if(d.aud){ try{ const u=atob(d.aud), arr=new Uint8Array(u.length); for(let i=0;i<u.length;i++) arr[i]=u.charCodeAt(i);
+      const a=new Audio(URL.createObjectURL(new Blob([arr],{type:d.amime||'audio/webm'}))); a.preservesPitch=true; a.mozPreservesPitch=true; a.webkitPreservesPitch=true; RPL.au=a; }catch(e){ RPL.au=null; } }
   document.body.classList.add('replay'); show('s-game');
   $('#rp-slider').max=fr.length-1; $('#rp-slider').value=0; $('#rp-play').textContent='⏸'; rpSetSpeed(1); $('#rp-info').textContent=(d.team||'')+' · '+d.score+'개';
   rpSeek(0);
@@ -1303,19 +1348,26 @@ function rpApply(m,silent){
 function rpSeek(n){
   const R=RPL; if(!R) return; n=Math.max(0,Math.min(R.fr.length-1,n|0));
   const k=Math.floor(n/50); R.cur=JSON.parse(JSON.stringify(R.keys[k])); for(let i=k*50+1;i<=n;i++) Object.assign(R.cur,R.fr[i]);
-  R.i=n; R.acc=0; R.cur.ev=[]; rpApply(R.cur,true); S.pj.forEach(j=>{}); $('#rp-slider').value=n; rpTime();
+  R.i=n; R.acc=0; R.cur.ev=[]; rpApply(R.cur,true); $('#rp-slider').value=n; rpTime(); rpAudioSync(true);
 }
 function rpTime(){ const R=RPL; if(!R) return; const s=Math.round(R.i/10), t=Math.round(R.fr.length/10); $('#rp-time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' / '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); }
-function rpSetSpeed(v){ if(!RPL) return; RPL.speed=v; $$('#rp-spd button').forEach(b=>b.classList.toggle('on',+b.dataset.v===v)); }
+function rpSetSpeed(v){ if(!RPL) return; RPL.speed=v; if(RPL.au){ RPL.au.playbackRate=Math.min(v,8); RPL.au.muted=(v>=8&&!RPV); } $$('#rp-spd button').forEach(b=>b.classList.toggle('on',+b.dataset.v===v)); }
+/* 소리를 화면 시간에 맞춰요 (단계 사이 쉬는 구간은 건너뛰어요) */
+function rpAudioSync(force){
+  const R=RPL; if(!R||!R.au) return; const f=R.fr[R.i], t=f&&f.ta!==undefined?f.ta/1000:(R.cur.ta||0)/1000, a=R.au;
+  if(R.paused||R.done){ if(!a.paused) a.pause(); if(force) { try{ a.currentTime=t; }catch(e){} } return; }
+  if(force||Math.abs(a.currentTime-t)>.7){ try{ a.currentTime=t; }catch(e){} }
+  if(a.paused){ const p=a.play(); if(p&&p.catch) p.catch(()=>{}); }
+}
 function rpTick(dt){
-  const R=RPL; if(!R||R.paused||R.done) return;
+  const R=RPL; if(!R||R.paused||R.done){ if(R&&R.au&&!R.au.paused) R.au.pause(); return; }
   R.acc+=dt*10*R.speed;
   while(R.acc>=1&&R.i<R.fr.length-1){ R.acc-=1; R.i++; Object.assign(R.cur,R.fr[R.i]); rpApply(R.cur,false); }
-  if(R.i>=R.fr.length-1){ R.done=true; R.paused=true; $('#rp-play').textContent='↺'; }
-  $('#rp-slider').value=R.i; rpTime();
+  if(R.i>=R.fr.length-1){ R.done=true; R.paused=true; $('#rp-play').textContent='↺'; rpvFinish(); }
+  $('#rp-slider').value=R.i; rpTime(); rpAudioSync(false);
 }
 function rpClose(){
-  RPL=null; document.body.classList.remove('replay'); Object.assign(S,newState()); $('#orders').innerHTML=''; ordEls={}; show('s-title'); setTimeout(()=>{ $('#adm').classList.add('on'); $('#adm-login').style.display='none'; $('#adm-list').style.display='block'; },30);
+  rpvCancel(); if(RPL&&RPL.au){ try{ RPL.au.pause(); URL.revokeObjectURL(RPL.au.src); }catch(e){} } RPL=null; document.body.classList.remove('replay'); Object.assign(S,newState()); $('#orders').innerHTML=''; ordEls={}; show('s-title'); setTimeout(()=>{ $('#adm').classList.add('on'); $('#adm-login').style.display='none'; $('#adm-list').style.display='block'; },30);
 }
 function rpInit(){
   $('#b-admin').onclick=admOpen; $('#adm-x').onclick=admClose; $('#adm-x2').onclick=admClose; $('#adm-go').onclick=admLogin;
@@ -1324,6 +1376,41 @@ function rpInit(){
   $$('#rp-spd button').forEach(b=>b.onclick=()=>rpSetSpeed(+b.dataset.v));
   $('#rp-slider').addEventListener('input',e=>{ const R=RPL; if(!R) return; R.done=false; rpSeek(+e.target.value); });
   $('#rp-close').onclick=rpClose;
+}
+
+/* ---------- 영상(.webm) 으로 저장: 재생 화면을 빠르게 돌리면서 녹화해요 (소리는 없어요) ---------- */
+let RPV=null;
+function rpvStart(speed){
+  if(!RPL) return;
+  if(typeof MediaRecorder==='undefined'||!cv.captureStream){ toast('이 브라우저는 영상 저장을 지원하지 않아요 (크롬 추천)',3000); return; }
+  const rc=document.createElement('canvas'); rc.width=960; rc.height=Math.round(960*H/W); const c=rc.getContext('2d');
+  const types=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4']; const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
+  let vs=rc.captureStream(30);
+  if(RPL.au){ try{ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); if(!RPL.au._src){ RPL.au._src=AC.createMediaElementSource(RPL.au); RPL.au._src.connect(AC.destination); } const dd=AC.createMediaStreamDestination(); RPL.au._src.connect(dd); RPL.au.muted=false; vs=new MediaStream([...vs.getVideoTracks(),...dd.stream.getAudioTracks()]); RPL.au._dd=dd; }catch(e){} }
+  let rec; try{ rec=new MediaRecorder(vs,{mimeType:mime||undefined,videoBitsPerSecond:1500000}); }catch(e){ toast('영상 저장을 시작하지 못했어요',2500); return; }
+  const chunks=[]; rec.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); };
+  RPV={rc,c,rec,chunks,mime,name:(RPL.d.team||'경기'),stopped:false};
+  rec.onstop=()=>{ if(!RPV||RPV.cancel){ RPV=null; return; } const blob=new Blob(chunks,{type:mime||'video/webm'}), ext=(mime.indexOf('mp4')>=0)?'mp4':'webm';
+    const fn='떡국_'+RPV.name.replace(/[^0-9A-Za-z가-힣 ._-]/g,'').trim().replace(/ +/g,'_').slice(0,20)+'_'+new Date().toISOString().slice(0,10)+'.'+ext;
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fn; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000);
+    window.RPVRES={size:blob.size,fn}; RPV=null; $('#rp-info').textContent='✅ 영상을 저장했어요'; toast('🎬 영상을 저장했어요',2800); };
+  document.body.classList.add('rpv'); RPL.paused=false; RPL.speed=speed; rpSetSpeed(speed); rec.start(1000);
+}
+function rpvFinish(){ if(RPV&&!RPV.stopped){ RPV.stopped=true; setTimeout(()=>{ try{ RPV.rec.stop(); }catch(e){} document.body.classList.remove('rpv'); },600); } }
+function rpvCancel(){ if(RPV){ RPV.cancel=true; try{ RPV.rec.stop(); }catch(e){} RPV=null; document.body.classList.remove('rpv'); } }
+function rpvDraw(){
+  const R=RPV, c=R.c, w=R.rc.width, h=R.rc.height, k=w/W; c.drawImage(cv,0,0,w,h);
+  const F='Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif', pill=(x,y,ww,hh)=>{ c.fillStyle='rgba(20,12,40,.72)'; c.beginPath(); c.roundRect?c.roundRect(x,y,ww,hh,10*k):c.rect(x,y,ww,hh); c.fill(); };
+  c.textBaseline='middle'; c.textAlign='center';
+  pill(6*k,6*k,86*k,38*k); c.fillStyle='#d8d0ff'; c.font=(10*k)+'px '+F; c.fillText('본 게임 '+S.stg+'/3단계',49*k,16*k); c.fillStyle='#fff'; c.font='bold '+(19*k)+'px '+F;
+  const t=Math.max(0,Math.ceil(S.tl)); c.fillText(Math.floor(t/60)+':'+String(t%60).padStart(2,'0'),49*k,33*k);
+  pill(W*k-72*k-6*k,6*k,72*k,38*k); c.fillStyle='#fff'; c.font='bold '+(20*k)+'px '+F; c.fillText('🥣 '+S.sc,W*k-42*k,26*k);
+  let x=104*k; c.font=(11*k)+'px '+F;
+  S.od.slice(0,4).forEach(o=>{ const lb=o.tp.split('').map(q=>TOPN[q]).join('·')+(o.tp.length>=4?' ⭐2':''), ww=Math.max(58*k,c.measureText(lb).width+16*k);
+    c.fillStyle=o.left<15?'#ffe0d6':'#fffaf0'; c.beginPath(); c.roundRect?c.roundRect(x,8*k,ww,34*k,8*k):c.rect(x,8*k,ww,34*k); c.fill();
+    c.fillStyle='#3a2b17'; c.fillText(lb,x+ww/2,20*k); c.fillStyle='#e6d9bd'; c.fillRect(x+6*k,32*k,ww-12*k,4*k); c.fillStyle=o.left<15?'#e0623d':'#5bb878'; c.fillRect(x+6*k,32*k,(ww-12*k)*Math.max(0,o.left/o.ttl),4*k); x+=ww+6*k; });
+  if(S.hg===1){ c.fillStyle='rgba(210,40,50,.9)'; c.fillRect(0,h-26*k,w,26*k); c.fillStyle='#fff'; c.font=(14*k)+'px '+F; c.fillText('🚨 위생검사 '+Math.max(1,Math.ceil(S.hgT))+'초',w/2,h-13*k); }
+  const pct=RPL?Math.round(RPL.i/Math.max(1,RPL.fr.length-1)*100):0; $('#rp-info').textContent='🎬 영상 만드는 중 '+pct+'% (이 화면을 켜 둬요)';
 }
 
 /* ===================== 앱 상태 ===================== */
@@ -1345,13 +1432,15 @@ try{ const pf=JSON.parse(localStorage.getItem('tk-prof')||'null'); if(pf){ NAME=
 function saveProf(){ try{ localStorage.setItem('tk-prof',JSON.stringify({name:NAME,av:AV})); }catch(e){} }
 
 /* ===================== 소리 ===================== */
-let AC=null, MUTE=false; try{ MUTE=localStorage.getItem('tk-mute')==='1'; }catch(e){}
+let AC=null, MUTE=false, MST=null;
+function outNode(){ if(!MST){ MST=AC.createGain(); MST.connect(AC.destination); } return MST; }
+let AC_unused=0; try{ MUTE=localStorage.getItem('tk-mute')==='1'; }catch(e){}
 function beep(f,d,type,vol,delay){
   if(MUTE) return; try{
     if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume();
     const t0=AC.currentTime+(delay||0), o=AC.createOscillator(), g=AC.createGain();
     o.type=type||'sine'; o.frequency.value=f; g.gain.setValueAtTime(vol||.08,t0); g.gain.exponentialRampToValueAtTime(.0001,t0+d);
-    o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0+d+.02);
+    o.connect(g); g.connect(outNode()); o.start(t0); o.stop(t0+d+.02);
   }catch(e){}
 }
 let NB=null;
@@ -1363,7 +1452,7 @@ function hiss(ft,fq,d,vol,delay,q,atk){
     const t0=AC.currentTime+(delay||0), s=AC.createBufferSource(), fl=AC.createBiquadFilter(), g=AC.createGain();
     s.buffer=noiseBuf(); fl.type=ft; fl.frequency.value=fq; fl.Q.value=q||1;
     const a=atk||.005; g.gain.setValueAtTime(.0001,t0); g.gain.exponentialRampToValueAtTime(vol,t0+a); g.gain.exponentialRampToValueAtTime(.0001,t0+d);
-    s.connect(fl); fl.connect(g); g.connect(AC.destination); s.start(t0,Math.random()*.5); s.stop(t0+d+.03);
+    s.connect(fl); fl.connect(g); g.connect(outNode()); s.start(t0,Math.random()*.5); s.stop(t0+d+.03);
   }catch(e){}
 }
 /* 높이가 변하는 소리 */
@@ -1372,7 +1461,7 @@ function glide(f0,f1,d,type,vol,delay){
     const t0=AC.currentTime+(delay||0), o=AC.createOscillator(), g=AC.createGain();
     o.type=type||'sine'; o.frequency.setValueAtTime(f0,t0); o.frequency.exponentialRampToValueAtTime(f1,t0+d);
     g.gain.setValueAtTime(vol||.08,t0); g.gain.exponentialRampToValueAtTime(.0001,t0+d);
-    o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0+d+.02);
+    o.connect(g); g.connect(outNode()); o.start(t0); o.stop(t0+d+.02);
   }catch(e){}
 }
 const SND={
@@ -1414,7 +1503,7 @@ function addTimer(fn,ms){ const h=setInterval(fn,ms); timers.push(h); return h; 
 function clearTimers(){ timers.forEach(clearInterval); timers=[]; }
 
 /* ===================== 화면 전환 ===================== */
-function show(id){ curScreen=id; $$('.scr').forEach(s=>s.classList.toggle('on',s.id===id)); $('#b-mute').style.display=id==='s-game'?'none':''; setTimeout(updMicBtn,0); if(id==='s-game') setTimeout(fitCanvas,0); }
+function show(id){ curScreen=id; try{ updRec(); }catch(e){} $$('.scr').forEach(s=>s.classList.toggle('on',s.id===id)); $('#b-mute').style.display=id==='s-game'?'none':''; setTimeout(updMicBtn,0); if(id==='s-game') setTimeout(fitCanvas,0); }
 async function tryLandscape(){ try{ if(!document.fullscreenElement&&document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); if(screen.orientation&&screen.orientation.lock) await screen.orientation.lock('landscape'); }catch(e){} }
 function setErr(m){ $('#t-err').textContent=m||''; }
 
@@ -1490,11 +1579,12 @@ async function joinRoom(){
   }catch(e){ console.warn(e); setErr('연결하지 못했어요. 인터넷을 확인해 주세요.'); if(NET){NET.close();NET=null;} $('#b-join').disabled=false; }
 }
 function leaveRoom(silent){
+  try{ rpAbort(); }catch(e){}
   try{ $('#xconf').classList.remove('on'); }catch(e){}
   if(NET){ if(IS_HOST) send({t:'closed'}); else send({t:'leave'}); setTimeout(()=>{},0); }
   const n=NET; NET=null; setTimeout(()=>{ try{ n&&n.close(); }catch(e){} },150);
   voiceStop(); clearTimers(); IS_HOST=false; joined=false; G=null; S=newState(); shownPh=''; ROOM=''; SOLO=false;
-  show('s-title'); $('#b-create').disabled=$('#b-solo').disabled=$('#b-join').disabled=false; if(!silent) setErr('');
+  setRec(false); show('s-title'); $('#b-create').disabled=$('#b-solo').disabled=$('#b-join').disabled=false; if(!silent) setErr('');
 }
 
 /* ===================== 메시지 처리 ===================== */
@@ -1541,9 +1631,11 @@ function applyLobby(m){
   const ids=m.pl.map(p=>p.id);
   if(!ids.includes(MYID)){ if(joined){ leaveRoom(true); setErr('방에서 연결이 끊겼어요. 코드를 다시 입력해 참가해 주세요.'); } return; }
   if(!joined){ joined=true; addTimer(()=>send({t:'hello',name:NAME,av:AV}),2500); $('#b-join').disabled=false; setErr(''); voiceStart(); }
-  S.host=m.host; S.tm=m.tm; S.rd=m.rd; S.rn=m.rn; S.psc=m.psc; S.sc=m.sc; S.miss=m.ms; S.saved=m.saved; S.kind=m.k; S.total=m.tot||(m.k==='main'?240:120); S.stg=m.sg|0; S.ss=m.ss||[0,0,0];
+  S.host=m.host; S.tm=m.tm; S.rd=m.rd; S.rn=m.rn; S.psc=m.psc; S.sc=m.sc; S.miss=m.ms; S.saved=m.saved; S.kind=m.k; S.total=m.tot||(m.k==='main'?180:120); S.stg=m.sg|0; S.ss=m.ss||[0,0,0];
   m.pl.forEach(q=>{ let p=S.pl[q.id]; if(!p) p=S.pl[q.id]=makePlayer(q.id,q.name,q.av,q.slot); p.name=q.name; p.av=cleanAv(q.av); p.slot=q.slot; });
   Object.keys(S.pl).forEach(id=>{ if(!ids.includes(id)) delete S.pl[id]; });
+  if(m.ph==='end'&&S.ph!=='end'&&RPON&&!IS_HOST){ const nm=Object.values(S.pl).map(p=>p.name); rpSave((S.tm||nm.join('·')).slice(0,40),nm,S.sc,(S.ss||[0,0,0]).slice()).then(rpDone); }
+  if((m.ph==='lobby'||m.ph==='tut')&&S.ph!==m.ph&&!IS_HOST) rpReset();
   if(m.ph!==S.ph){ S.ph=m.ph; if(!PH_ROUND.includes(S.ph)){ S.od=[]; S.tl=0; S.fl=[]; S.pj=[]; S.st=new Array(COLS*ROWS).fill(null); } }
   syncPhase();
   if(curScreen==='s-bridge') updBridge();
@@ -1552,7 +1644,7 @@ function applyLobby(m){
 function applySnap(m){
   if(!joined) return;
   const prevPh=S.ph;
-  S.hg=m.hg|0; S.hgT=m.hT||0; S.ph=m.ph; S.tl=m.tl; S.sc=m.sc; S.miss=m.ms; S.cd=m.cd; S.kind=m.k; S.total=m.tot||(m.k==='main'?240:120); S.stg=m.sg|0;
+  S.hg=m.hg|0; S.hgT=m.hT||0; S.ph=m.ph; S.tl=m.tl; S.sc=m.sc; S.miss=m.ms; S.cd=m.cd; S.kind=m.k; S.total=m.tot||(m.k==='main'?180:120); S.stg=m.sg|0;
   S.od=m.od.map(o=>({id:o[0],tp:o[1],left:o[2],ttl:o[3]}));
   S.st=new Array(COLS*ROWS).fill(null); for(const k in m.st) S.st[k]={i:m.st[k][0],p:m.st[k][1]};
   S.fl=(m.fl||[]).map(r=>({i:r[0],x:r[1],y:r[2]})); S.pj=(m.pj||[]).map(r=>({i:r[0],sx:r[1],sy:r[2],ex:r[3],ey:r[4],t:r[5],dur:r[6]}));
@@ -1567,6 +1659,7 @@ function applySnap(m){
     } else { p.fx=r[3]; p.fy=r[4]; p.mv=!!r[6]; }
   });
   (m.ev||[]).forEach(handleEv);
+  rpFrame(m);
   syncPhase();
 }
 function lobbyMsg(){
@@ -1599,7 +1692,7 @@ function hostBackToLobby(){ if(!IS_HOST) return; rpReset(); S.stg=0; S.ss=[0,0,0
 async function onMainEnd(){
   const names=Object.values(S.pl).map(p=>p.name);
   const teamR=(S.tm||names.join('·')).slice(0,40), ssR=(S.ss||[0,0,0]).slice();
-  if(SOLO||FORCE_LOCAL){ S.saved=SOLO?'solo':'local'; sendLobby(); if(QS.get('rptest')) rpDone(await rpSave(teamR,names,S.sc,ssR)); else rpReset(); return; }
+  if(SOLO||FORCE_LOCAL){ S.saved=SOLO?'solo':'local'; sendLobby(); if(QS.get('rptest')&&RPON) rpDone(await rpSave(teamR,names,S.sc,ssR)); else rpReset(); return; }
   S.saved='wait'; sendLobby();
   try{
     const team=teamR;
@@ -1608,7 +1701,7 @@ async function onMainEnd(){
     const j=await r.json(); S.saved=(j&&j.ok)?'ok':'fail';
   }catch(e){ S.saved='fail'; }
   sendLobby();
-  rpDone(await rpSave(teamR,names,S.sc,ssR));
+  if(RPON) rpDone(await rpSave(teamR,names,S.sc,ssR)); else rpReset();
 }
 function rpDone(res){ window.RPRES=res; if(res==='ok') toast('🎬 경기 기록이 저장됐어요',2600); else if(res==='fail') toast('경기 기록은 저장하지 못했어요',2600); }
 async function fetchBoard(){
@@ -1886,7 +1979,7 @@ function hud(){
   // 오버레이
   if(k!==ovKey){ ovKey=k; const ov=$('#ov');
     if(S.ph==='pcount'||S.ph==='mcount'){ const main=S.ph==='mcount'; ov.innerHTML='<div class="box"><h2>'+(main?('본 게임 '+S.stg+'단계'):'연습 게임')+'</h2><div class="big3">'+Math.max(1,S.cd)+'</div><div>'+(main?(S.stg===1?'주문서를 최대한 많이 넘겨요!':S.stg===2?'🔥 탄 음식 조심! 불이 나면 소화기로 꺼요':'🕵️ 위생검사관이 와요! 바닥을 깨끗이'):'이번 판은 기록에 남지 않아요 (2분)')+'</div></div>'; ov.classList.add('on'); }
-    else if(S.ph==='pend'){ ov.innerHTML='<div class="box"><h2>연습 끝!</h2><div class="score">'+S.psc+'</div><div>개 넘겼어요</div><div class="small">본 게임은 <b>3단계</b>예요 (4분 → 5분 → 6분).<br>세 단계에서 넘긴 주문서가 <b>합산</b>돼 순위표에 올라가요!</div>'+(IS_HOST?'<button class="big" id="b-main">본 게임 시작</button>':'<div class="small">방장이 시작하길 기다려요…</div>')+'</div>'; ov.classList.add('on');
+    else if(S.ph==='pend'){ ov.innerHTML='<div class="box"><h2>연습 끝!</h2><div class="score">'+S.psc+'</div><div>개 넘겼어요</div><div class="small">본 게임은 <b>3단계</b>예요 (3분 → 4분 → 5분).<br>세 단계에서 넘긴 주문서가 <b>합산</b>돼 순위표에 올라가요!</div>'+(IS_HOST?'<button class="big" id="b-main">본 게임 시작</button>':'<div class="small">방장이 시작하길 기다려요…</div>')+'</div>'; ov.classList.add('on');
       const b=$('#b-main'); if(b) b.onclick=()=>{ tryLandscape(); if(IS_HOST&&S.ph==='pend') beginRound('main'); }; }
     else ov.classList.remove('on'); }
 }
@@ -1955,7 +2048,7 @@ function frame(now){
   if(curScreen==='s-title') drawPreview(tAcc);
   else if(curScreen==='s-game'){
     if(RPL) rpTick(dt); localUpdate(dt,now); smooth(dt); updPart(dt); dustTick(dt); ambient(dt);
-    cx.setTransform(cv.width/W,0,0,cv.width/W,0,0); drawFrame(cx,tAcc,MYID); hud();
+    cx.setTransform(cv.width/W,0,0,cv.width/W,0,0); drawFrame(cx,tAcc,MYID); hud(); if(RPV) rpvDraw();
   } else if(curScreen==='s-result'){ if(S.saved!==undefined) updSave(); }
 }
 
@@ -1968,6 +2061,7 @@ function init(){
   $('#b-rank').onclick=showBoard; $('#m-close').onclick=()=>$('#modal').classList.remove('on');
   $('#b-start').onclick=hostStartTutorial; $('#br-ready').onclick=bridgeReady; $('#br-force').onclick=()=>{ if(IS_HOST&&S.ph==='bridge') beginRound('main'); };
   $('#b-skip').onclick=()=>{ tryLandscape(); if(IS_HOST&&(S.ph==='prac'||S.ph==='pcount')) beginRound('main'); };
+  $('#b-rec').onclick=$('#b-rec-l').onclick=()=>{ setRec(!RPON); toast(RPON?'🔴 녹화를 시작했어요! 점수가 나오면 자동 저장돼요':'녹화를 껐어요',2400); };
   $('#b-gexit').onclick=()=>{ if(RPL){ rpClose(); return; } $('#xc-s').textContent=SOLO?'':(IS_HOST?'방장이 나가면 방이 닫혀서 모두 게임이 끝나요.':'나가면 이번 판은 다시 들어올 수 있어요.'); $('#xconf').classList.add('on'); };
   $('#xc-no').onclick=()=>$('#xconf').classList.remove('on');
   $('#xc-yes').onclick=()=>{ $('#xconf').classList.remove('on'); leaveRoom(false); };
@@ -1986,7 +2080,7 @@ function init(){
     fitCanvas(); updBig(); });
   ['fullscreenchange','webkitfullscreenchange','resize'].forEach(ev=>window.addEventListener(ev,()=>{ fitCanvas(); updBig(); })); setInterval(updBig,700); window.addEventListener('orientationchange',()=>setTimeout(fitCanvas,300)); fitCanvas(); requestAnimationFrame(frame);
 }
-window.TK={rpSave,rpPlay,get RPREC(){return RPREC;},get RPL(){return RPL;},gunzipStr,gzipStr,newOrder,drawBridgeArt,beginRound,VPC,TALK,ANS,get AC(){return AC;},setMic,get micOn(){return micOn;},get S(){return S;},get DUSTN(){return DUST.length;},get G(){return G;},MYID,doA,doThrow,hostTick,pressA,get IS_HOST(){return IS_HOST;},createRoom,joinRoom,IN,keys,beginRound,targetIdx};
+window.TK={setRec,rpSave,rpPlay,get RPREC(){return RPREC;},get RPL(){return RPL;},gunzipStr,gzipStr,newOrder,drawBridgeArt,beginRound,VPC,TALK,ANS,get AC(){return AC;},setMic,get micOn(){return micOn;},get S(){return S;},get DUSTN(){return DUST.length;},get G(){return G;},MYID,doA,doThrow,hostTick,pressA,get IS_HOST(){return IS_HOST;},createRoom,joinRoom,IN,keys,beginRound,targetIdx};
 init();
 
 </script>
