@@ -78,7 +78,7 @@ button[disabled]{opacity:.45;pointer-events:none}
 #knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,243,214,.6);box-shadow:0 3px 0 rgba(0,0,0,.3)}
 .abtn{position:absolute;border-radius:50%;font-size:15px;line-height:1.15;padding:0;touch-action:none;color:#fff;border:3px solid rgba(255,255,255,.65);pointer-events:auto;opacity:.62}
 #bA{right:max(100px,calc(env(safe-area-inset-right) + 100px));bottom:max(16px,env(safe-area-inset-bottom));width:84px;height:84px;background:#3fa86b;box-shadow:0 5px 0 #1f6a40}
-#bB{right:max(16px,env(safe-area-inset-right));bottom:max(62px,calc(env(safe-area-inset-bottom) + 62px));width:76px;height:76px;background:#ef7d2b;box-shadow:0 5px 0 #9a4710}
+#bB{right:max(10px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:84px;height:84px;background:#ef7d2b;box-shadow:0 5px 0 #9a4710}
 .abtn.dn{transform:translateY(3px);filter:brightness(1.2)}
 .abtn small{display:block;font-size:11px;opacity:.95}
 #rot{position:absolute;inset:0;z-index:60;background:#1b1f4b;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:24px;text-align:center}
@@ -248,7 +248,7 @@ body.replay #ctl,body.replay #b-skip,body.replay #rot,body.replay #hint{display:
     </div>
     <div class="slide" id="sl6">
       <h3>7. 주문서 · 승부</h3>
-      <div>화면 위쪽 <b>주문서</b>에 필요한 고명이 나와요.<br>시간이 줄어들고, 다 지나면 놓쳐요.</div>
+      <div>화면 위쪽 <b>주문서</b>에 필요한 고명이 나와요.<br>시간이 줄어들고, 다 지나면 놓쳐요.<br>고명이 <b>4개 다 들어간</b> 주문서는 <b>⭐2점</b>!</div>
       <canvas id="c-order" width="300" height="80"></canvas>
       <div>먼저 <b>연습 게임 1번</b>(2분, 기록 안 됨) 뒤<br><b>본 게임 3단계</b>(4분 → 5분 → 6분)에서 <b>주문서를 몇 개 넘기는지</b> 합산으로 승부가 나요!<br>단계마다 새 규칙이 하나씩 늘어요.</div>
     </div>
@@ -277,10 +277,10 @@ body.replay #ctl,body.replay #b-skip,body.replay #rot,body.replay #hint{display:
   <div id="hint"></div>
   <div id="ctl">
     <div id="joy"><div id="knob"></div></div>
-    <button class="abtn" id="bA">집기·놓기<small>꾹→끌어 던지기</small></button>
-    <button class="abtn" id="bB">썰기<small>설거지·소화기<br>톡톡톡톡</small></button>
+    <button class="abtn" id="bA">집기·놓기<small>꾹+끌기<br>= 던지기</small></button>
+    <button class="abtn" id="bB">썰기<small>설거지·소화기<br>톡톡톡</small></button>
   </div>
-  <div id="hyg"><b>🚨 위생검사</b><small>바닥 재료·더러운 그릇 1개당 -1점</small></div>
+  <div id="hyg"><b>🚨 위생검사</b><small>바닥 재료·반납대 그릇 1개당 -1점</small></div>
   <button id="b-gexit">나가기</button>
   <div id="rp-bar"><button id="rp-play" class="sm">⏸</button><input id="rp-slider" type="range" min="0" max="1" value="0"><span id="rp-time">0:00</span><span id="rp-spd"><button class="ghost sm" data-v="1">1x</button><button class="ghost sm" data-v="2">2x</button><button class="ghost sm" data-v="4">4x</button><button class="ghost sm" data-v="8">8x</button></span><small id="rp-info"></small><button id="rp-close" class="ghost sm">닫기</button></div>
   <button id="b-skip">연습 건너뛰기 ▶▶</button>
@@ -364,7 +364,7 @@ const MAP=[
 const SPAWN=[[5.5,4.5],[6.5,4.5],[7.5,4.5],[8.5,4.5]];
 const WASH=1.6, TAPF=.25, SWPX=170, RANGE=5, TSPD=11;
 const PRAC_T=120, STG_T=[240,300,360];           // 연습 2분 / 1단계 4분 / 2단계 5분 / 3단계 6분
-const XFIRE=5, SPREAD=7, EXT_T=2.6;              // 탄 음식 방치 -> 불 / 옆 불판으로 번지는 간격 / 소화기로 끄는 시간
+const XFIRE=5, SPREAD=7, EXT_T=1.5;              // 탄 음식 방치 -> 불 / (번지기 없음) / 소화기로 꾹 눌러 끄는 시간
 const HG_AT=[.33,.7];                            // 3단계 위생검사 시점(단계 시간 비율)
 const XIDX=(()=>{ for(let y=0;y<MAP.length;y++){ const x=MAP[y].indexOf('x'); if(x>=0) return y*COLS+x; } return -1; })();
 const RET=[]; MAP.forEach((r,y)=>{ for(let x=0;x<r.length;x++) if(r[x]==='r') RET.push(y*COLS+x); });
@@ -764,8 +764,7 @@ function hostTick(dt,now){
   for(let idx=0;idx<S.st.length;idx++){
     const d=S.st[idx]; if(!d) continue; const ch=chAt(idx);
     if(ch==='f'){
-      if(d.i==='F'){ d.s=(d.s||0)+dt; if(d.s>=SPREAD){ d.s=0;
-          [idx-1,idx+1,idx-COLS,idx+COLS].forEach(n=>{ if(n>=0&&n<S.st.length&&chAt(n)==='f'&&!(S.st[n]&&S.st[n].i==='F')){ S.st[n]={i:'F',p:0,s:0}; ev({k:'fire',idx:n}); } }); }
+      if(d.i==='F'){ /* 불은 번지지 않아요 (소화기로 끄기 전까지 이 칸만 못 써요) */
         continue; }
       d.p+=dt;
       if(d.i==='X'&&fireOn()){ d.xt=(d.xt||0)+dt; if(d.xt>=XFIRE){ S.st[idx]={i:'F',p:0,s:0}; ev({k:'fire',idx}); continue; } }
@@ -897,7 +896,7 @@ function doA(p){
     if(!b.soup){ err(p,'아직 국이 없어요'); return; }
     const oi=S.od.findIndex(o=>o.tp===canon(b.tops));
     if(oi<0){ err(p,'주문서와 달라요!'); return; }
-    S.od.splice(oi,1); S.sc++; S.dq++; p.hold=null; ev({k:'serve',idx,id:p.id}); return;
+    const pts=S.od[oi].tp.length>=4?2:1; S.od.splice(oi,1); S.sc+=pts; S.dq++; p.hold=null; ev({k:'serve',idx,id:p.id}); return;
   }
   let d=S.st[idx]; const cur=d?d.i:null;
   if(cur==='F'){ err(p,p.hold==='Q'?'B를 꾹 눌러 불을 꺼요':'🔥 불이 났어요! 소화기로 꺼요'); return; }
@@ -1654,7 +1653,7 @@ async function wakeLock(){ try{ if(navigator.wakeLock) await navigator.wakeLock.
 /* ===================== 단계 사이 설명 화면 ===================== */
 let brReady=false;
 const BR_TXT={
- 2:'<b>🔥 불조심!</b><br>탄 음식(검은 것)을 불판에 <b>5초</b> 넘게 두면 <b>불</b>이 나요.<br>불은 옆 불판으로 <b>번져요</b>. 불이 난 칸은 못 써요!<br>① <b>소화기</b> 칸에서 A로 소화기를 집어요<br>② 불을 보고 <b>B를 톡톡톡톡</b> 누르거나, <b>B를 꾹 누른 채 양옆으로</b> 문질러 꺼요<br>③ 다 쓰면 소화기 칸에 다시 걸어요',
+ 2:'<b>🔥 불조심!</b><br>탄 음식(검은 것)을 불판에 <b>5초</b> 넘게 두면 <b>불</b>이 나요.<br>불이 난 칸은 꺼질 때까지 못 써요!<br>① <b>소화기</b> 칸에서 A로 소화기를 집어요<br>② 불을 보고 <b>B를 톡톡톡톡</b> 누르거나, <b>B를 꾹 누른 채 양옆으로</b> 문질러 꺼요<br>③ 다 쓰면 소화기 칸에 다시 걸어요',
  3:'<b>🕵️ 위생검사관!</b><br>사이렌이 울리면 검사관이 주방을 돌아요.<br><b>5초 뒤</b> 바닥에 떨어진 재료와 반납대에 쌓인 더러운 그릇이 <b>1개당 -1점</b>!<br>이 단계에서는 <b>두 번</b> 와요. 🔥 불도 그대로예요.'};
 function renderBridge(){
   brReady=false; const sg=S.stg;
@@ -1875,7 +1874,7 @@ function hud(){
   const seen={};
   S.od.forEach(o=>{ seen[o.id]=1; let el=ordEls[o.id];
     if(!el){ el=document.createElement('div'); el.className='tk'; const ic=document.createElement('div'); ic.className='ic'; ic.appendChild(miniC('B1',26)); o.tp.split('').forEach(t=>ic.appendChild(miniC(t,26)));
-      const lb=document.createElement('div'); lb.className='lb'; lb.textContent=o.tp.split('').map(t=>TOPN[t]).join(' · ');
+      const lb=document.createElement('div'); lb.className='lb'; lb.textContent=o.tp.split('').map(t=>TOPN[t]).join(' · ')+(o.tp.length>=4?'  ⭐2점':'');
       const bar=document.createElement('div'); bar.className='bar'; bar.appendChild(document.createElement('i')); el.append(ic,lb,bar); $('#orders').appendChild(el); ordEls[o.id]=el; }
     el.querySelector('i').style.width=Math.max(0,o.left/o.ttl*100)+'%'; el.classList.toggle('warn',o.left<15); });
   Object.keys(ordEls).forEach(id=>{ if(!seen[id]){ ordEls[id].remove(); delete ordEls[id]; } });
