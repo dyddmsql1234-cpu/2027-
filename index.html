@@ -302,7 +302,7 @@ body.rpv #rp-info{max-width:60vw;font-size:12px;opacity:1}
 
 <div id="adm"><div class="card">
   <div id="adm-login"><h3>🔒 관리자</h3><input id="adm-pw" type="password" placeholder="관리자 비밀번호" autocomplete="off"><div class="row"><button id="adm-go" class="big">확인</button><button id="adm-x" class="ghost">닫기</button></div></div>
-  <div id="adm-list" style="display:none"><h3>🎬 저장된 경기 기록</h3><div class="small" style="margin-bottom:6px">💾 영상 저장 속도 <select id="adm-spd"><option value="1">1배 (소리·목소리 또렷)</option><option value="2">2배</option><option value="4" selected>4배</option><option value="8">8배 (빠르게 · 소리 빠름)</option></select><br>영상은 경기 시간÷속도만큼 걸려요. 만드는 동안 화면을 켜 두세요. 소리(목소리·효과음)는 속도가 빠를수록 같이 빨라져요.</div><div id="adm-rows"></div><button id="adm-x2" class="ghost sm" style="align-self:center">닫기</button></div>
+  <div id="adm-list" style="display:none"><h3>🎬 저장된 경기 기록</h3><div class="small" style="margin-bottom:6px">💾 영상 저장 속도 <select id="adm-spd"><option value="1" selected>1배 (실제 속도 · 소리 또렷)</option><option value="2">2배</option><option value="4">4배</option><option value="8">8배 (빠르게 · 소리 빠름)</option></select><br>영상은 경기 시간÷속도만큼 걸려요. 만드는 동안 화면을 켜 두세요. 소리(목소리·효과음)는 속도가 빠를수록 같이 빨라져요.</div><div id="adm-rows"></div><button id="adm-x2" class="ghost sm" style="align-self:center">닫기</button></div>
   <div class="err" id="adm-err"></div>
 </div></div>
 
@@ -1893,7 +1893,7 @@ function localUpdate(dt,now){
 function smooth(dt){
   for(const id in S.pl){ const p=S.pl[id];
     if(id===MYID&&!IS_HOST){ p.rx=p.mx; p.ry=p.my; }
-    else { const k=1-Math.exp(-dt*(id===MYID?26:14)); if(Math.hypot(p.x-p.rx,p.y-p.ry)>2){ p.rx=p.x; p.ry=p.y; } else { p.rx+=(p.x-p.rx)*k; p.ry+=(p.y-p.ry)*k; } }
+    else { const k=1-Math.exp(-dt*(id===MYID?26:14)*((typeof RPL!=='undefined'&&RPL)?Math.min(RPL.speed||1,8):1)); if(Math.hypot(p.x-p.rx,p.y-p.ry)>2){ p.rx=p.x; p.ry=p.y; } else { p.rx+=(p.x-p.rx)*k; p.ry+=(p.y-p.ry)*k; } }
     if(p.cheer>0) p.cheer-=dt;
   }
   if(!IS_HOST) S.pj.forEach(j=>{ j.t+=dt; });
