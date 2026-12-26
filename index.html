@@ -225,7 +225,7 @@ body.replay #ctl,body.replay #b-skip,body.replay #rot,body.replay #hint{display:
     </div>
     <div class="slide" id="sl2">
       <h3>3. 썰기 · 굽기</h3>
-      <div><b style="color:#ffb46a">주황 버튼(B)</b>을 <b>꾹</b> 누르면 도마 위 재료를 썰어요.</div>
+      <div><b style="color:#ffb46a">주황 버튼(B)</b>을 <b>톡톡톡톡</b>(4번) 누르면 도마 위 재료를 썰어요.<br>꾹 눌러도 돼요!</div>
       <canvas id="c-chop" width="300" height="70"></canvas>
       <div><b>가래떡 · 김 · 대파</b> → 도마에서 썰기<br><b>달걀 · 고기</b> → 불판에 올리면 알아서 구워져요<br>너무 오래 두면 <b>타요!</b> 탄 건 쓰레기통에 버려요.</div>
     </div>
@@ -236,15 +236,15 @@ body.replay #ctl,body.replay #b-skip,body.replay #rot,body.replay #hint{display:
     </div>
     <div class="slide" id="sl4">
       <h3>5. 던지기!</h3>
-      <div>재료를 들고 <b style="color:#7be0a2">A 버튼을 꾹</b> 누르면 <b>화살표</b>가 나와요.<br>조이스틱으로 방향을 돌리고 <b>손을 떼면 휙!</b> 던져요.</div>
+      <div>재료를 들고 <b style="color:#7be0a2">A 버튼을 꾹</b> 누르면 <b>화살표</b>가 나와요.<br>누른 손가락을 <b>원하는 방향으로 끌고</b> 떼면 <b>휙!</b> 던져요.</div>
       <canvas id="c-throw" width="300" height="80"></canvas>
       <div>친구가 <b>빈손</b>이면 받아 줘요. 작업대·도마·불판·국솥에도 바로 던져 넣을 수 있어요.<br>그릇은 못 던져요. 바닥에 떨어진 건 A로 주울 수 있어요.</div>
     </div>
     <div class="slide" id="sl5">
       <h3>6. 설거지!</h3>
-      <div>그릇은 처음에 <b>6개</b>뿐이에요!<br>서빙하면 더러운 그릇이 <b>반납대</b>로 돌아와요.</div>
+      <div>그릇은 처음에 <b>8개</b>뿐이에요!<br>서빙하면 더러운 그릇이 <b>반납대</b>로 돌아와요.</div>
       <canvas id="c-wash" width="300" height="70"></canvas>
-      <div>① 반납대에서 더러운 그릇을 집어요<br>② <b>싱크대</b>에 올리고 <b>B를 꾹</b> 눌러 씻어요<br>③ 깨끗해진 그릇을 집어 다시 써요</div>
+      <div>① 반납대에서 더러운 그릇을 집어요<br>② <b>싱크대</b>에 올리고 <b>B를 톡톡톡톡</b> 눌러 씻어요<br>③ 깨끗해진 그릇을 집어 다시 써요</div>
     </div>
     <div class="slide" id="sl6">
       <h3>7. 주문서 · 승부</h3>
@@ -277,8 +277,8 @@ body.replay #ctl,body.replay #b-skip,body.replay #rot,body.replay #hint{display:
   <div id="hint"></div>
   <div id="ctl">
     <div id="joy"><div id="knob"></div></div>
-    <button class="abtn" id="bA">집기·놓기<small>꾹 = 던지기</small></button>
-    <button class="abtn" id="bB">썰기<small>설거지도<br>꾹 누르기</small></button>
+    <button class="abtn" id="bA">집기·놓기<small>꾹→끌어 던지기</small></button>
+    <button class="abtn" id="bB">썰기<small>설거지·소화기<br>톡톡톡톡</small></button>
   </div>
   <div id="hyg"><b>🚨 위생검사</b><small>바닥 재료·더러운 그릇 1개당 -1점</small></div>
   <button id="b-gexit">나가기</button>
@@ -353,24 +353,23 @@ const COLS=14, ROWS=7, T=36, TOP=50, W=COLS*T, H=TOP+ROWS*T;
 // # 작업대  X 못 쓰는 칸  g 가래떡 e 달걀 m 고기 k 김 p 대파 b 그릇선반 | c 도마 f 불판 o 국솥 s 서빙 t 쓰레기통 r 반납대(더러운 그릇) w 싱크대
 // 재료=왼쪽 줄 / 불존=위(고기 m·달걀 e 재료 → 불판 f ×4 → 소화기 x) / 제출 s=위 오른쪽 / 아래줄=썰기(도마 c ×4) → 국솥 o ×4 → 그릇 b → 싱크 w w → 반납대 r / 쓰레기통 t=오른쪽
 const MAP=[
- 'Xmeffffx#ssssX',
- '#.............',
- 't.............',
+ 'Xt#ffffx#ssssX',
+ 'm.............',
+ 'e.............',
  'p....####.....',
  'k.............',
  'g.............',
- '..............',
  'XccccoooobwwrX'];
 // X = 쓸 수 없는 칸(모서리)
 const SPAWN=[[5.5,4.5],[6.5,4.5],[7.5,4.5],[8.5,4.5]];
-const WASH=3.2, RANGE=5, TSPD=11;
+const WASH=1.6, TAPF=.25, SWPX=170, RANGE=5, TSPD=11;
 const PRAC_T=120, STG_T=[240,300,360];           // 연습 2분 / 1단계 4분 / 2단계 5분 / 3단계 6분
-const XFIRE=5, SPREAD=7, EXT_T=1.6;              // 탄 음식 방치 -> 불 / 옆 불판으로 번지는 간격 / 소화기로 끄는 시간
+const XFIRE=5, SPREAD=7, EXT_T=2.6;              // 탄 음식 방치 -> 불 / 옆 불판으로 번지는 간격 / 소화기로 끄는 시간
 const HG_AT=[.33,.7];                            // 3단계 위생검사 시점(단계 시간 비율)
 const XIDX=(()=>{ for(let y=0;y<MAP.length;y++){ const x=MAP[y].indexOf('x'); if(x>=0) return y*COLS+x; } return -1; })();
 const RET=[]; MAP.forEach((r,y)=>{ for(let x=0;x<r.length;x++) if(r[x]==='r') RET.push(y*COLS+x); });
 const CRATE={g:'G',e:'E',m:'M',k:'K',p:'P'};
-const CHOP={G:['T',2.4],K:['k',1.6],P:['p',1.6]};   // 날것 -> [썬 것, 걸리는 초]
+const CHOP={G:['T',1.6],K:['k',1.1],P:['p',1.1]};   // 날것 -> [썬 것, 걸리는 초]
 const FRY={E:['e',4],M:['m',5]};                    // 날것 -> [구운 것, 초]
 const BURN=7;                                       // 다 구워지고 이 시간 지나면 탐
 const POT=5;                                        // 국솥 끓는 시간
@@ -699,7 +698,7 @@ function startRound(kind){
   const S=G; if(kind==='prac'){ S.stg=0; } else if(!(S.stg>=1)) S.stg=1;
   if(kind==='prac'||S.stg===1){ S.sc=0; S.miss=0; S.ss=[0,0,0]; }
   S.sc0=S.sc; S.od=[]; S.st=new Array(COLS*ROWS).fill(null); S.fl=[]; S.pj=[]; S.dq=0; S.dtm=0; S.nid=1;
-  MAP.forEach((r,y)=>{ for(let x=0;x<r.length;x++) if(r[x]==='b') S.st[y*COLS+x]={i:'B0',p:6}; });   // 그릇 선반: 처음 6개
+  MAP.forEach((r,y)=>{ for(let x=0;x<r.length;x++) if(r[x]==='b') S.st[y*COLS+x]={i:'B0',p:8}; });   // 그릇 선반: 처음 8개
   S.total=kind==='main'?STG_T[S.stg-1]:PRAC_T; S.tl=S.total; S.spawnT=0; S.cd=3; S.cdT=0; S.hg=0; S.hgT=0; S.hgI=0;
   if(kind==='main'&&S.stg>=2&&XIDX>=0) S.st[XIDX]={i:'Q',p:0};          // 소화기는 2단계부터
   S.kind=kind; S.ph=kind==='main'?'mcount':'pcount';
@@ -735,26 +734,29 @@ function hostTick(dt,now){
     if(now-(p.tin||0)>700) p.in={dx:0,dy:0,b:0,a:0};
     if(p.in.a){ const l=Math.hypot(p.in.dx,p.in.dy); if(l>=.1){ p.fx=p.in.dx/l; p.fy=p.in.dy/l; } p.mv=false; }
     else { const oth=[]; for(const q in S.pl) if(q!==id) oth.push([S.pl[q].x,S.pl[q].y]); if(S.hg===1&&S.stg===3) oth.push(inspPos(S.hgT)); stepMove(p,p.in.dx,p.in.dy,dt,oth); }
-    p.ch=0;
-    if(p.in.b&&!p.in.a){
+    // B: 꾹 누르면 계속, 톡 누르면 한 번에 25% (4번 톡톡), 소화기는 꾹 누른 채 양옆으로 문지르면 빨리 꺼져요
+    const tapN=Math.min(6,p.tapQ|0), swP=Math.min(400,p.swQ||0); p.tapQ=0; p.swQ=0;
+    let wk=0;
+    if(!p.in.a&&(p.in.b||tapN>0||swP>0)){
       const idx=targetIdx(p);
       if(idx>=0){
-        const tc=chAt(idx), d=S.st[idx];
-        if(tc==='c'&&d&&CHOP[d.i]){
-          p.ch=1; d.p+=dt/CHOP[d.i][1]; d.cT=(d.cT||0)+dt;
-          if(d.cT>0.32){ d.cT=0; ev({k:'chop',idx}); }
+        const tc=chAt(idx), d=S.st[idx], hold=p.in.b?1:0;
+        if(tc==='c'&&d&&CHOP[d.i]&&(hold||tapN)){
+          wk=1; d.p+=hold*dt/CHOP[d.i][1]+tapN*TAPF; d.cT=(d.cT||0)+dt;
+          if(tapN||d.cT>0.32){ d.cT=0; ev({k:'chop',idx}); }
           if(d.p>=1){ d.i=CHOP[d.i][0]; d.p=0; ev({k:'done',idx}); }
-        } else if(tc==='f'&&d&&d.i==='F'&&p.hold==='Q'){
-          p.ch=3; d.p+=dt/EXT_T; d.cT=(d.cT||0)+dt;
-          if(d.cT>0.28){ d.cT=0; ev({k:'spray',idx}); }
+        } else if(tc==='f'&&d&&d.i==='F'&&p.hold==='Q'&&(hold||tapN)){
+          wk=3; d.p+=hold*(dt/EXT_T+swP/SWPX)+tapN*TAPF; d.cT=(d.cT||0)+dt;
+          if(tapN||(swP>0&&d.cT>0.16)||d.cT>0.3){ d.cT=0; ev({k:'spray',idx}); }
           if(d.p>=1){ S.st[idx]=null; ev({k:'ext',idx}); }
-        } else if(tc==='w'&&d&&d.i==='D'){
-          p.ch=2; d.p+=dt/WASH; d.cT=(d.cT||0)+dt;
-          if(d.cT>0.4){ d.cT=0; ev({k:'wash',idx}); }
+        } else if(tc==='w'&&d&&d.i==='D'&&(hold||tapN)){
+          wk=2; d.p+=hold*dt/WASH+tapN*TAPF; d.cT=(d.cT||0)+dt;
+          if(tapN||d.cT>0.4){ d.cT=0; ev({k:'wash',idx}); }
           if(d.p>=1){ d.i='B0'; d.p=0; ev({k:'done',idx}); }
         }
       }
     }
+    if(wk){ p.ch=wk; p.chT=.3; p.chK=wk; } else if(p.chT>0){ p.chT-=dt; p.ch=p.chK; } else p.ch=0;
   }
   // 날아가는 재료
   for(let i=S.pj.length-1;i>=0;i--){ const j=S.pj[i]; j.t+=dt; if(j.t>=j.dur){ S.pj.splice(i,1); landThrow(j); } }
@@ -953,8 +955,18 @@ function dustTick(dt){
 }
 function drawDust(c){ DUST.forEach(d=>{ const f=d.a/d.l, r=d.r+d.g*f; c.globalAlpha=.68*(1-f)*(1-f); c.fillStyle='#f4ead6'; c.beginPath(); c.arc(d.x,d.y,r,0,Math.PI*2); c.fill(); c.globalAlpha=.25*(1-f); c.fillStyle='#d8c4a0'; c.beginPath(); c.arc(d.x+r*.25,d.y+r*.2,r*.7,0,Math.PI*2); c.fill(); }); c.globalAlpha=1; }
 function tilePos(idx){ return [(idx%COLS)*T+T/2, TOP+Math.floor(idx/COLS)*T+T/2]; }
-function updPart(dt){ for(let i=PART.length-1;i>=0;i--){ const p=PART[i]; p.l-=dt; if(p.l<=0){PART.splice(i,1);continue;} p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=90*dt; } }
-function drawPart(c){ PART.forEach(p=>{ c.globalAlpha=Math.max(0,p.l/p.m); c.fillStyle=p.c; c.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s); }); c.globalAlpha=1; }
+let SMK=[], smkT=0;
+/* 연기: 위로 올라가며 커지고 옅어져요 (dark=1 검은 연기, 0 흰 연기/김) */
+function addSmoke(x,y,n,dark,big){ for(let i=0;i<n;i++) SMK.push({x:x+(Math.random()-.5)*10,y:y+(Math.random()-.5)*4,vx:(Math.random()-.5)*14,vy:-(16+Math.random()*20),l:1+Math.random()*.9,m:1.9,r:(big?6:3.5)+Math.random()*3,gr:(big?16:9)+Math.random()*6,g:dark?(55+Math.random()*40)|0:(225+Math.random()*25)|0,a:dark?.55:.5}); if(SMK.length>140) SMK.splice(0,SMK.length-140); }
+function smokeTick(dt){
+  for(let i=SMK.length-1;i>=0;i--){ const s=SMK[i]; s.l-=dt; if(s.l<=0){ SMK.splice(i,1); continue; } s.x+=s.vx*dt; s.y+=s.vy*dt; s.r+=s.gr*dt; s.vx*=.99; }
+  smkT-=dt; if(smkT>0||!(S.ph==='prac'||S.ph==='main')) return; smkT=.16;
+  for(let i=0;i<S.st.length;i++){ const d=S.st[i]; if(!d||chAt(i)!=='f') continue; const tp=tilePos(i);
+    if(d.i==='F') addSmoke(tp[0],tp[1]-8,2,1,1); else if(d.i==='X'&&Math.random()<.5) addSmoke(tp[0],tp[1]-8,1,1,0); }
+}
+function drawSmoke(c){ SMK.forEach(s=>{ const k=Math.max(0,s.l/s.m); c.globalAlpha=s.a*k*Math.min(1,(s.m-s.l)*4+.3); c.fillStyle='rgb('+s.g+','+s.g+','+s.g+')'; c.beginPath(); c.arc(s.x,s.y,s.r,0,6.283); c.fill(); }); c.globalAlpha=1; }
+function updPart(dt){ smokeTick(dt); for(let i=PART.length-1;i>=0;i--){ const p=PART[i]; p.l-=dt; if(p.l<=0){PART.splice(i,1);continue;} p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=90*dt; } }
+function drawPart(c){ drawSmoke(c); PART.forEach(p=>{ c.globalAlpha=Math.max(0,p.l/p.m); c.fillStyle=p.c; c.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s); }); c.globalAlpha=1; }
 
 function bar(c,px,py,f,col,warn,t){
   rr(c,px+4,py-6,T-8,6,3,'rgba(0,0,0,.55)');
@@ -973,7 +985,7 @@ function drawStation(c,x,y,ch,d,t){
     c.strokeStyle='rgba(90,55,20,.55)'; c.lineWidth=1; c.beginPath(); c.moveTo(px+5,py+11); c.lineTo(px+T-5,py+11); c.stroke();
     drawItem(c,CRATE[ch],cx,cy-3,.78); label(LBL[ch]);
   } else if(ch==='b'){
-    const n=d?d.p:0; for(let i=0;i<Math.min(n,6);i++) drawItem(c,'B0',cx,cy+3-i*2.6,.62);
+    const n=d?d.p:0; for(let i=0;i<Math.min(n,8);i++) drawItem(c,'B0',cx,cy+3-i*2.6,.62);
     if(n===0) txt(c,'없음',cx,cy-2,10,'#8a6238'); else txt(c,'×'+n,px+T-8,py+8,10,'#fff','center','#6e4724');
     label('그릇');
   } else if(ch==='r'){
@@ -1370,7 +1382,7 @@ const SND={
   tap:()=>{ hiss('bandpass',1500,.05,.08,0,1.2,.002); glide(210,90,.07,'sine',.11); },
   clink:()=>{ const f=2200+Math.random()*900; beep(f,.16,'sine',.05); beep(f*1.52,.12,'sine',.03,.012); hiss('highpass',5000,.05,.03,0,1,.002); setTimeout(()=>{ const g=2000+Math.random()*700; beep(g,.14,'sine',.04); },70+Math.random()*60); },
   ignite:()=>{ hiss('lowpass',600,.6,.07,0,.8,.05); glide(170,70,.45,'sawtooth',.04); },
-  spray:()=>{ hiss('highpass',2200,.28,.03,0,.7,.03); },
+  spray:()=>{ hiss('highpass',3000,.3,.075,0,.8,.012); hiss('bandpass',5200,.24,.05,.02,1.2,.01); hiss('lowpass',900,.18,.04,0,.7,.02); },
   siren:()=>{ for(let i=0;i<10;i++){ beep(980,.24,'triangle',.07,i*.5); beep(700,.24,'triangle',.07,i*.5+.25); } },
   bell:()=>{ [[1318,0],[1760,.13]].forEach(([f,d])=>{ beep(f,.55,'sine',.09,d); beep(f*2,.35,'sine',.025,d); }); },
   pick:()=>beep(520,.07,'triangle'), put:()=>beep(360,.07,'triangle'), chop:()=>beep(150,.05,'square',.05), trash:()=>beep(200,.12,'sawtooth',.05),
@@ -1507,7 +1519,10 @@ function hostMsg(m){
       } else { if(S.ph==='lobby'){ p.name=String(m.name||p.name).slice(0,8); p.av=cleanAv(m.av); } }
       p.seen=now; if(isNew||S.ph==='lobby') sendLobby(); break; }
     case 'ready': if(S.pl[m.f]){ S.ready[m.f]=true; S.pl[m.f].seen=now; sendLobby(); maybeStartPractice(); maybeStartNext(); } break;
-    case 'in': { const p=S.pl[m.f]; if(p){ p.in={dx:+m.dx||0,dy:+m.dy||0,b:m.b?1:0,a:m.a?1:0}; p.tin=now; p.seen=now; } break; }
+    case 'in': { const p=S.pl[m.f]; if(p){ p.in={dx:+m.dx||0,dy:+m.dy||0,b:m.b?1:0,a:m.a?1:0}; p.tin=now; p.seen=now;
+      const bt=m.bt|0, sw=+m.sw||0; if(p.btSeen===undefined){ p.btSeen=bt; p.swSeen=sw; }
+      if(bt>p.btSeen&&bt-p.btSeen<20) p.tapQ=(p.tapQ|0)+bt-p.btSeen; p.btSeen=bt;
+      if(sw>p.swSeen&&sw-p.swSeen<600) p.swQ=(p.swQ||0)+sw-p.swSeen; p.swSeen=sw; } break; }
     case 'thr': { const p=S.pl[m.f]; if(p){ p.seen=now; if(m.q>p.lastt){ p.lastt=m.q; if(isFinite(m.fx)&&isFinite(m.fy)&&(m.fx||m.fy)){ p.fx=+m.fx; p.fy=+m.fy; } doThrow(p); } } break; }
     case 'act': { const p=S.pl[m.f]; if(p){ p.seen=now; if(m.q>p.lastq){ p.lastq=m.q; doA(p); } } break; }
     case 'leave': { if(S.pl[m.f]){ if(S.ph==='lobby'||S.ph==='tut'){ delete S.pl[m.f]; delete S.ready[m.f]; sendLobby(); maybeStartPractice(); } } break; }
@@ -1639,7 +1654,7 @@ async function wakeLock(){ try{ if(navigator.wakeLock) await navigator.wakeLock.
 /* ===================== 단계 사이 설명 화면 ===================== */
 let brReady=false;
 const BR_TXT={
- 2:'<b>🔥 불조심!</b><br>탄 음식(검은 것)을 불판에 <b>5초</b> 넘게 두면 <b>불</b>이 나요.<br>불은 옆 불판으로 <b>번져요</b>. 불이 난 칸은 못 써요!<br>① <b>소화기</b> 칸에서 A로 소화기를 집어요<br>② 불을 보고 <b>B를 꾹</b> 눌러 꺼요<br>③ 다 쓰면 소화기 칸에 다시 걸어요',
+ 2:'<b>🔥 불조심!</b><br>탄 음식(검은 것)을 불판에 <b>5초</b> 넘게 두면 <b>불</b>이 나요.<br>불은 옆 불판으로 <b>번져요</b>. 불이 난 칸은 못 써요!<br>① <b>소화기</b> 칸에서 A로 소화기를 집어요<br>② 불을 보고 <b>B를 톡톡톡톡</b> 누르거나, <b>B를 꾹 누른 채 양옆으로</b> 문질러 꺼요<br>③ 다 쓰면 소화기 칸에 다시 걸어요',
  3:'<b>🕵️ 위생검사관!</b><br>사이렌이 울리면 검사관이 주방을 돌아요.<br><b>5초 뒤</b> 바닥에 떨어진 재료와 반납대에 쌓인 더러운 그릇이 <b>1개당 -1점</b>!<br>이 단계에서는 <b>두 번</b> 와요. 🔥 불도 그대로예요.'};
 function renderBridge(){
   brReady=false; const sg=S.stg;
@@ -1714,7 +1729,7 @@ function buildTutArt(){
   drawChar(th,252,66,1.5,Object.assign({},AV,{ot:3,hs:1}),{fx:-1,fy:0,cheer:true});
   const wa=$('#c-wash').getContext('2d'); wa.clearRect(0,0,300,70);
   rr(wa,10,18,56,36,6,'#c9d3dc','#6b7a89',1.5); drawItem(wa,'D',38,32,1.5); txt(wa,'반납대',38,64,12,'#fff'); txt(wa,'▶',92,36,22,'#ffe7a8');
-  rr(wa,118,14,64,42,6,'#9fb4c8','#4a5d70',1.5); rr(wa,124,22,52,28,5,'#6fb6e8','#3a7fb0',1); drawItem(wa,'D',150,36,1.4); txt(wa,'싱크대(B 꾹)',150,64,11,'#fff'); txt(wa,'▶',208,36,22,'#ffe7a8'); drawItem(wa,'B0',254,34,1.6); txt(wa,'깨끗!',254,60,12,'#fff');
+  rr(wa,118,14,64,42,6,'#9fb4c8','#4a5d70',1.5); rr(wa,124,22,52,28,5,'#6fb6e8','#3a7fb0',1); drawItem(wa,'D',150,36,1.4); txt(wa,'싱크대(B 톡톡)',150,64,11,'#fff'); txt(wa,'▶',208,36,22,'#ffe7a8'); drawItem(wa,'B0',254,34,1.6); txt(wa,'깨끗!',254,60,12,'#fff');
   const oc=$('#c-order').getContext('2d'); oc.clearRect(0,0,300,80);
   rr(oc,70,4,160,70,10,'#fffaf0','#e3c88e',2); drawItem(oc,'B1',100,34,1.6); drawItem(oc,'e',140,34,1.4); drawItem(oc,'p',178,34,1.4); txt(oc,'달걀 · 대파',150,62,13,'#2a1a14');
   rr(oc,76,66,148,5,2,'#e6d9bd'); rr(oc,76,66,100,5,2,'#3fa86b');
@@ -1742,8 +1757,8 @@ function tutNext(){
 }
 
 /* ===================== 입력 ===================== */
-const IN={dx:0,dy:0,b:0,a:0,t:0}; let joyX=0,joyY=0,bHold=0; const keys={};
-let aq=0, tq=0, lastSent={dx:9,dy:9,b:9,a:9}, lastSentT=0, aDownT=0, aDown=false, aimOn=false;
+const IN={dx:0,dy:0,b:0,a:0,t:0,bt:0,sw:0}; let joyX=0,joyY=0,bHold=0, bTaps=0, swTot=0, bLastX=0, aimV=null, aX0=0, aY0=0, hBt=0, hSw=0; const keys={};
+let aq=0, tq=0, lastSent={dx:9,dy:9,b:9,a:9,bt:-1,sw:-99}, lastSentT=0, aDownT=0, aDown=false, aimOn=false;
 window.AIMING=false;
 const isPortrait=()=>window.innerHeight>window.innerWidth;
 function pressA(){
@@ -1756,8 +1771,10 @@ function throwNow(){
 }
 function readInput(now){
   let dx=joyX, dy=joyY;
+  if(aimOn&&aimV){ dx=aimV.x; dy=aimV.y; }                     // A를 꾹 누른 채 끌면 그 방향으로 던져요
   const kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0), ky=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);
   if(kx||ky){ dx=kx; dy=ky; }
+  IN.bt=bTaps; IN.sw=Math.round(swTot);
   const l=Math.hypot(dx,dy);
   if(l<.3){ dx=0; dy=0; } else { const a=Math.round(Math.atan2(dy,dx)/(Math.PI/8))*(Math.PI/8); dx=Math.round(Math.cos(a)*100)/100; dy=Math.round(Math.sin(a)*100)/100; }
   const b=(bHold||keys.ShiftLeft||keys.ShiftRight||keys.KeyK)?1:0;
@@ -1771,13 +1788,14 @@ function localUpdate(dt,now){
   if(!play){ aimOn=false; aDown=false; }
   window.AIMING=aimOn&&!!p.hold;
   readInput(now);
-  if(IS_HOST){ p.in={dx:play?IN.dx:0,dy:play?IN.dy:0,b:play?IN.b:0,a:play?IN.a:0}; p.tin=now; }
+  if(IS_HOST){ p.in={dx:play?IN.dx:0,dy:play?IN.dy:0,b:play?IN.b:0,a:play?IN.a:0}; p.tin=now;
+    if(play){ if(IN.bt>hBt) p.tapQ=(p.tapQ|0)+IN.bt-hBt; if(IN.sw>hSw) p.swQ=(p.swQ||0)+IN.sw-hSw; } hBt=IN.bt; hSw=IN.sw; }
   else if(play){
     if(IN.a){ if(IN.dx||IN.dy){ p.fx=IN.dx; p.fy=IN.dy; } p.mv=false; }
     else { const tmp={x:p.mx,y:p.my,fx:p.fx,fy:p.fy,mv:false}; { const oth=[]; for(const q in S.pl) if(q!==MYID) oth.push([S.pl[q].rx,S.pl[q].ry]); if(S.hg===1&&S.stg===3) oth.push(inspPos(S.hgT)); stepMove(tmp,IN.dx,IN.dy,dt,oth); }
       p.mx=tmp.x; p.my=tmp.y; p.mv=tmp.mv; if(tmp.mv){ p.fx=tmp.fx; p.fy=tmp.fy; } }
-    const ch=IN.dx!==lastSent.dx||IN.dy!==lastSent.dy||IN.b!==lastSent.b||IN.a!==lastSent.a;
-    if((ch&&now-lastSentT>55)||now-lastSentT>250){ lastSent={dx:IN.dx,dy:IN.dy,b:IN.b,a:IN.a}; lastSentT=now; send({t:'in',dx:IN.dx,dy:IN.dy,b:IN.b,a:IN.a}); }
+    const ch=IN.dx!==lastSent.dx||IN.dy!==lastSent.dy||IN.b!==lastSent.b||IN.a!==lastSent.a||IN.bt!==lastSent.bt||IN.sw-lastSent.sw>6;
+    if((ch&&now-lastSentT>45)||now-lastSentT>250){ lastSent={dx:IN.dx,dy:IN.dy,b:IN.b,a:IN.a,bt:IN.bt,sw:IN.sw}; lastSentT=now; send({t:'in',dx:IN.dx,dy:IN.dy,b:IN.b,a:IN.a,bt:IN.bt,sw:IN.sw}); }
   }
 }
 function smooth(dt){
@@ -1797,10 +1815,12 @@ function bindInput(){
   const up=e=>{ if(e.pointerId===jid){ jid=null; joyX=joyY=0; knob.style.transform=''; } };
   joy.addEventListener('pointerup',up); joy.addEventListener('pointercancel',up);
   const bA=$('#bA'), bB=$('#bB');
-  bA.addEventListener('pointerdown',e=>{ e.preventDefault(); bA.setPointerCapture(e.pointerId); bA.classList.add('dn'); aDown=true; aDownT=performance.now(); });
-  const aup=()=>{ bA.classList.remove('dn'); if(!aDown) return; aDown=false; if(aimOn){ aimOn=false; window.AIMING=false; throwNow(); } else pressA(); };
-  bA.addEventListener('pointerup',aup); bA.addEventListener('pointercancel',()=>{ bA.classList.remove('dn'); aDown=false; aimOn=false; });
-  bB.addEventListener('pointerdown',e=>{ e.preventDefault(); bB.setPointerCapture(e.pointerId); bB.classList.add('dn'); bHold=1; });
+  bA.addEventListener('pointerdown',e=>{ e.preventDefault(); bA.setPointerCapture(e.pointerId); bA.classList.add('dn'); aDown=true; aDownT=performance.now(); aX0=e.clientX; aY0=e.clientY; aimV=null; });
+  bA.addEventListener('pointermove',e=>{ if(!aDown) return; const dx=e.clientX-aX0, dy=e.clientY-aY0, l=Math.hypot(dx,dy); if(l>10) aimV={x:dx/l,y:dy/l}; });
+  const aup=()=>{ bA.classList.remove('dn'); if(!aDown) return; aDown=false; if(aimOn){ readInput(performance.now()); const p=S.pl[MYID]; if(p&&aimV){ p.fx=aimV.x; p.fy=aimV.y; } aimOn=false; window.AIMING=false; throwNow(); } else pressA(); aimV=null; };
+  bA.addEventListener('pointerup',aup); bA.addEventListener('pointercancel',()=>{ bA.classList.remove('dn'); aDown=false; aimOn=false; aimV=null; });
+  bB.addEventListener('pointerdown',e=>{ e.preventDefault(); bB.setPointerCapture(e.pointerId); bB.classList.add('dn'); bHold=1; bTaps++; bLastX=e.clientX; });
+  bB.addEventListener('pointermove',e=>{ if(!bHold) return; swTot+=Math.abs(e.clientX-bLastX); bLastX=e.clientX; });
   const bup=()=>{ bB.classList.remove('dn'); bHold=0; }; bB.addEventListener('pointerup',bup); bB.addEventListener('pointercancel',bup); bB.addEventListener('lostpointercapture',bup);
   document.addEventListener('keydown',e=>{
     if(/INPUT|TEXTAREA/.test((e.target.tagName||''))) return;
@@ -1821,7 +1841,7 @@ function handleEv(e){
     case 'pick': SND.pick(); break; case 'put': SND.put(); break;
     case 'chop': SND.tap(); if(at) addPart(at[0],at[1]-6,3,'#fffaf0',45,30); break;
     case 'done': SND.done(); if(at) addPart(at[0],at[1]-8,10,'#ffe27a',60,20); break;
-    case 'burn': SND.burn(); if(at) addPart(at[0],at[1]-8,10,'#555',30,40); if(S.ph==='prac'||S.ph==='main') toast('앗, 탔어요! 쓰레기통에 버려요',1500); break;
+    case 'burn': SND.burn(); if(at){ addPart(at[0],at[1]-8,10,'#555',30,40); addSmoke(at[0],at[1]-8,6,1,0); } if(S.ph==='prac'||S.ph==='main') toast('앗, 탔어요! 쓰레기통에 버려요',1500); break;
     case 'trash': SND.trash(); break;
     case 'throw': SND.throw(); break; case 'catch': SND.pick(); break; case 'drop': SND.put(); break;
     case 'wash': SND.clink(); if(at) addPart(at[0],at[1]-8,4,'#bfe6ff',40,30); break;
@@ -1833,9 +1853,9 @@ function handleEv(e){
     case 'count': if(S.cd>0) SND.count(); break;
     case 'go': SND.go(); break;
     case 'hyg': SND.siren(); break;
-    case 'fire': SND.ignite(); toast('🔥 불이 났어요! 소화기로 꺼요!',2200); if(at) addPart(at[0],at[1]-8,14,'#ff8a1f',70,50); break;
-    case 'spray': SND.spray(); if(at) addPart(at[0],at[1]-2,5,'#ffffff',55,30); break;
-    case 'ext': SND.done(); if(at) addPart(at[0],at[1]-8,16,'#dff3ff',70,30); toast('🧯 불을 껐어요!',1300); break;
+    case 'fire': SND.ignite(); toast('🔥 불이 났어요! 소화기로 꺼요!',2200); if(at){ addPart(at[0],at[1]-8,14,'#ff8a1f',70,50); addSmoke(at[0],at[1]-8,8,1,1); } break;
+    case 'spray': SND.spray(); if(at){ addPart(at[0],at[1]-2,6,'#ffffff',60,30); addSmoke(at[0],at[1]-6,3,0,0); } break;
+    case 'ext': SND.done(); SND.spray(); if(at){ addPart(at[0],at[1]-8,16,'#dff3ff',70,30); addSmoke(at[0],at[1]-6,12,1,1); addSmoke(at[0],at[1]-4,8,0,1); } toast('🧯 불을 껐어요!',1300); break;
     case 'hygr': if(e.n>0){ SND.err(); toast('🧹 바닥 '+(e.f|0)+'개 + 더러운 그릇 '+(e.d|0)+'개 → -'+e.n+'점',3600); } else { SND.go(); toast('✨ 깨끗해요! 감점 없음',2400); } break;
   }
 }
@@ -1843,8 +1863,8 @@ function handleEv(e){
 /* ===================== 게임 화면 HUD ===================== */
 let ovKey='', hudKey='', ordEls={};
 function fmt(t){ t=Math.max(0,Math.ceil(t)); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); }
-const HINT={Q:'불난 불판을 보고 B를 꾹 눌러 꺼요 (다 쓰면 소화기 칸에 걸어요)',G:'도마에 올리고 B를 꾹 눌러 썰어요',T:'국솥에 넣어요',B0:'국솥 앞에서 A로 국을 담아요',E:'불판에 올려 구워요',M:'불판에 올려 구워요',K:'도마에 올리고 B를 꾹 눌러 썰어요',P:'도마에 올리고 B를 꾹 눌러 썰어요',
-  e:'국 담은 그릇에 얹어요',k:'국 담은 그릇에 얹어요',p:'국 담은 그릇에 얹어요',m:'국 담은 그릇에 얹어요',X:'탔어요! 쓰레기통에 버려요',D:'싱크대에서 B를 꾹 눌러 씻어요',Bs:'주문서 고명을 얹고 서빙 창구로!'};
+const HINT={Q:'불을 보고 B를 톡톡톡톡! (또는 꾹 누른 채 양옆으로 문질러요) 다 쓰면 소화기 칸에 걸어요',G:'도마에 올리고 B를 톡톡톡톡 눌러 썰어요',T:'국솥에 넣어요',B0:'국솥 앞에서 A로 국을 담아요',E:'불판에 올려 구워요',M:'불판에 올려 구워요',K:'도마에 올리고 B를 꾹 눌러 썰어요',P:'도마에 올리고 B를 꾹 눌러 썰어요',
+  e:'국 담은 그릇에 얹어요',k:'국 담은 그릇에 얹어요',p:'국 담은 그릇에 얹어요',m:'국 담은 그릇에 얹어요',X:'탔어요! 쓰레기통에 버려요',D:'싱크대에서 B를 톡톡톡톡 눌러 씻어요',Bs:'주문서 고명을 얹고 서빙 창구로!'};
 function hud(){
   const k=S.ph+'|'+S.cd+'|'+IS_HOST+'|'+S.psc+'|'+S.stg;
   $('#h-t').textContent=fmt(S.tl); $('#h-t').style.color=(S.tl<=10&&PH_PLAY.includes(S.ph))?'#ff8a7a':'';
