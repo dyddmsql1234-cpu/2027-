@@ -297,6 +297,26 @@ button[disabled]{opacity:.45;pointer-events:none}
 
 <script>
 'use strict';
+/* 카카오톡·네이버 앱 안에서 열리면 마이크/전체화면이 막혀서, 기본 브라우저로 다시 열어요 */
+(function(){
+  const ua=navigator.userAgent||''; const kakao=/KAKAOTALK/i.test(ua), naver=/NAVER\(inapp/i.test(ua);
+  if(!kakao&&!naver) return;
+  const url=location.href;
+  const openExt=()=>{
+    if(kakao) location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(url);
+    else if(/android/i.test(ua)) location.href='intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end';
+  };
+  const bar=document.createElement('div');
+  bar.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#d94b4b;color:#fff;padding:8px 12px;font:14px/1.4 sans-serif;text-align:center;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap';
+  bar.innerHTML='<span>앱 안에서는 마이크·전체화면이 안 돼요. 브라우저로 열어 주세요!</span>';
+  const mk=(t,fn)=>{ const b=document.createElement('button'); b.textContent=t; b.style.cssText='padding:6px 12px;border:0;border-radius:10px;font:bold 14px sans-serif;background:#fff;color:#a22;'; b.onclick=fn; bar.appendChild(b); };
+  mk('브라우저로 열기',openExt);
+  mk('주소 복사',()=>{ const done=()=>{ bar.firstChild.textContent='주소를 복사했어요! 크롬/사파리/네이버에 붙여넣어 주세요'; };
+    try{ navigator.clipboard.writeText(url).then(done,()=>{ prompt('주소를 복사해 주세요',url); }); }catch(e){ prompt('주소를 복사해 주세요',url); } });
+  const add=()=>document.body.appendChild(bar);
+  if(document.body) add(); else document.addEventListener('DOMContentLoaded',add);
+  setTimeout(openExt,300);                      // 자동으로 한 번 시도
+})();
 /* ===================== 기본 상수 / 지도 ===================== */
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const COLS=14, ROWS=6, T=36, TOP=50, W=COLS*T, H=TOP+ROWS*T;
