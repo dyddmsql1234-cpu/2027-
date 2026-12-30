@@ -1580,7 +1580,7 @@ async function joinRoom(){
     ROOM=code; SOLO=false; IS_HOST=false; joined=false; S=newState(); shownPh='';
     await netOpen(ROOM,false);
     let tries=0;
-    const hello=()=>send({t:'hello',name:NAME,av:AV});
+    const hello=()=>send({t:'hello',name:NAME,av:AV,fresh:1});
     hello();
     const h=addTimer(()=>{
       if(joined){ clearInterval(h); return; }
@@ -1614,14 +1614,23 @@ function hostMsg(m){
     case 'hello':{
       let p=S.pl[m.f], isNew=!p, chg=false;
       if(!p){
-        if(S.ph!=='lobby'){ send({t:'busy',to:m.f}); break; }
+        if(S.ph!=='lobby'){
+          // 하던 사람이 튕겼다가 다시 들어온 경우: 같은 이름 + 소식이 끊긴 자리를 이어받아요
+          const nm0=String(m.name||'손님').slice(0,8); let cand=null;
+          Object.keys(S.pl).forEach(id=>{ const o=S.pl[id]; if(id!==MYID&&o.name===nm0&&now-o.seen>6000&&(!cand||o.seen<cand.seen)) cand=o; });
+          if(!cand){ send({t:'busy',to:m.f}); break; }
+          const oid=cand.id; delete S.pl[oid]; cand.id=m.f; S.pl[m.f]=cand;
+          if(S.ready[oid]){ delete S.ready[oid]; S.ready[m.f]=true; }
+          cand.seen=now; cand.in={dx:0,dy:0,b:0,a:0}; cand.lastq=0; cand.lastt=0; cand.tin=0;
+          sendLobby(); break;
+        }
         // 같은 이름으로 다시 들어왔는데 예전 접속(소식 끊긴 유령)이 남아 있으면 정리 → 내가 둘로 보이는 것 방지
         const nm=String(m.name||'손님').slice(0,8);
         Object.keys(S.pl).forEach(id=>{ const o=S.pl[id]; if(id!==MYID&&o.name===nm&&now-o.seen>8000){ delete S.pl[id]; delete S.ready[id]; } });
         const sl=freeSlot(); if(sl<0){ send({t:'full',to:m.f}); break; }
         p=S.pl[m.f]=makePlayer(m.f,String(m.name||'손님').slice(0,8),m.av,sl);
       } else { if(S.ph==='lobby'){ const nn=String(m.name||p.name).slice(0,8), na=cleanAv(m.av); chg=(nn!==p.name||JSON.stringify(na)!==JSON.stringify(p.av)); p.name=nn; p.av=na; } }
-      p.seen=now; if(isNew||chg) sendLobby(); break; }
+      p.seen=now; if(!isNew&&m.fresh){ p.lastq=0; p.lastt=0; p.in={dx:0,dy:0,b:0,a:0}; p.tin=0; if(S.ph!=='lobby') chg=true; } if(isNew||chg) sendLobby(); break; }
     case 'ready': if(S.pl[m.f]){ S.ready[m.f]=true; S.pl[m.f].seen=now; sendLobby(); maybeStartPractice(); maybeStartNext(); } break;
     case 'in': { const p=S.pl[m.f]; if(p){ p.in={dx:+m.dx||0,dy:+m.dy||0,b:m.b?1:0,a:m.a?1:0}; p.tin=now; p.seen=now;
       const bt=m.bt|0, sw=+m.sw||0; if(p.btSeen===undefined){ p.btSeen=bt; p.swSeen=sw; }
