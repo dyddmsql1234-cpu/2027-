@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="떡국 주방">
 <meta name="theme-color" content="#1b1f4b">
 <title>새해 떡국 주방 - 낮과밤</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2077,7 +2081,7 @@ function init(){
   $('#t-prev').onclick=()=>{ if(tutIdx>0){ tutIdx--; renderTut(); } }; $('#t-next').onclick=tutNext;
   $('#b-mute').textContent=MUTE?'🔇':'🔊'; $('#b-mute').onclick=()=>{ MUTE=!MUTE; try{ localStorage.setItem('tk-mute',MUTE?'1':'0'); }catch(e){} $('#b-mute').textContent=MUTE?'🔇':'🔊'; };
   const rm=QS.get('room'); if(rm&&/^\d{4}$/.test(rm)){ $('#code').value=rm; setErr('방 코드가 입력되어 있어요. 닉네임을 정하고 [참가]를 눌러요!'); }
-  $('#b-big').onclick=async()=>{ returned=false; await tryLandscape(); if(!document.fullscreenElement) toast('폰을 가로로 돌려서 크게 봐요',2000); fitCanvas(); updBig(); };
+  $('#b-big').onclick=async()=>{ returned=false; await tryLandscape(); if(!document.fullscreenElement&&!document.webkitFullscreenElement){ const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1); const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches; toast(ios&&!standalone?'아이폰은 공유 버튼 → [홈 화면에 추가]로 열면 화면이 꽉 차요. 지금은 주소창 [AA] → [도구 막대 숨기기]도 돼요':'폰을 가로로 돌려서 크게 봐요',ios&&!standalone?6000:2000); } fitCanvas(); updBig(); };
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){ hiddenAt=performance.now(); return; }
     if(hiddenAt&&performance.now()-hiddenAt>800) returned=true;
