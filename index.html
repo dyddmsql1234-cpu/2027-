@@ -1160,6 +1160,7 @@ async function vSignal(m){
 function vWatch(id,stream){
   try{
     if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(VSRC[id]){ try{ VSRC[id].disconnect(); }catch(e){} delete VSRC[id]; delete ANS[id]; }
     const src=AC.createMediaStreamSource(stream), an=AC.createAnalyser(); an.fftSize=256; src.connect(an); VSRC[id]=src; if(typeof RAUD!=='undefined'&&RAUD.dest){ try{ src.connect(RAUD.dest); }catch(e){} }
     ANS[id]={an,buf:new Uint8Array(an.frequencyBinCount)};
   }catch(e){}
@@ -1172,7 +1173,7 @@ function syncVoice(){
   others.forEach(id=>{
     const o=VPC[id];
     if(o&&o.pc.connectionState!=='connected'&&now-o.t0>14000) vClose(id,true);
-    if(!VPC[id]&&MYID<id&&(VFAIL[id]||0)<6) vOffer(id);
+    if(!VPC[id]&&MYID<id&&(VFAIL[id]||0)<3) vOffer(id);
   });
   updMicBtn();
 }
@@ -1185,7 +1186,7 @@ function pollTalk(){
 async function setMic(on){
   if(on){
     if(!micStream){
-      try{ micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false}); }
+      try{ micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1,sampleRate:16000},video:false}); }
       catch(e){ toast('마이크를 켤 수 없어요. 브라우저의 마이크 권한을 허용해 주세요',2800); updMicBtn(); return; }
       vWatch(MYID,micStream);
       if(!sessionStorage.getItem('tk-earph')){ toast('🎧 이어폰을 끼면 울림 없이 들려요',2500); try{ sessionStorage.setItem('tk-earph','1'); }catch(e){} }
@@ -1205,7 +1206,7 @@ function updMicBtn(){
   b.classList.toggle('on',micOn); b.classList.toggle('g',curScreen==='s-game');
   b.innerHTML=micOn?'🎤<small>켜짐</small>':'🔇<small>꺼짐</small>';
 }
-function voiceStart(){ if(!voiceTimer){ voiceTimer=setInterval(syncVoice,2000); talkTimer=setInterval(pollTalk,120); } syncVoice(); }
+function voiceStart(){ if(!voiceTimer){ voiceTimer=setInterval(syncVoice,2000); talkTimer=setInterval(pollTalk,250); } syncVoice(); }
 function voiceStop(){
   clearInterval(voiceTimer); clearInterval(talkTimer); voiceTimer=talkTimer=null;
   Object.keys(VPC).forEach(id=>vClose(id,false));
@@ -1507,7 +1508,8 @@ async function netOpen(code,forceLocal){
   ch.on('broadcast',{event:'m'},p=>onNetMsg(p.payload));
   await new Promise((res,rej)=>{ const to=setTimeout(()=>rej(new Error('timeout')),9000);
     ch.subscribe(st=>{ if(st==='SUBSCRIBED'){clearTimeout(to);res();} else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){clearTimeout(to);rej(new Error(st));} }); });
-  NET={send:m=>{ch.send({type:'broadcast',event:'m',payload:m});},close:()=>{try{cl.removeChannel(ch);cl.realtime.disconnect();}catch(e){}}};
+  // 통신이 막혀서 보낼 메시지가 쌓이면(시간이 갈수록 렉이 커지는 원인) 오래된 위치/입력 메시지는 버려요
+  NET={send:m=>{ try{ const ws=cl.realtime&&cl.realtime.conn; if(ws&&ws.bufferedAmount>24000&&(m.t==='s'||m.t==='in')) return; }catch(e){} ch.send({type:'broadcast',event:'m',payload:m});},close:()=>{try{cl.removeChannel(ch);cl.realtime.disconnect();}catch(e){}}};
 }
 function send(m){ if(!NET) return; m.f=MYID; try{ NET.send(m); }catch(e){} }
 function addTimer(fn,ms){ const h=setInterval(fn,ms); timers.push(h); return h; }
@@ -2056,7 +2058,7 @@ async function updSave(){
 const cv=$('#cv'), cx=cv.getContext('2d');
 function fitCanvas(){
   const st=$('#stage'), r=st.getBoundingClientRect(); if(r.width<10||r.height<10) return;
-  const w=Math.floor(Math.min(r.width,r.height*W/H)), h=Math.floor(w*H/W), dpr=Math.min(window.devicePixelRatio||1,2.5);
+  const w=Math.floor(Math.min(r.width,r.height*W/H)), h=Math.floor(w*H/W), dpr=Math.min(window.devicePixelRatio||1,1.6);
   cv.style.width=w+'px'; cv.style.height=h+'px'; cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
 }
 window.addEventListener('resize',fitCanvas);
