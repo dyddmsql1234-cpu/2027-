@@ -223,7 +223,7 @@ body.ingame #b-big{top:136px;left:8px;transform:none;font-size:13px;padding:5px 
   </div>
   <div class="small" id="l-wait">방장이 시작하길 기다려요…<br>오른쪽 위 🎤 버튼으로 마이크를 켜고 끌 수 있어요 (이어폰 추천)</div>
   <button id="b-rec-l" class="ghost">⏺ 녹화하기</button>
-  <div class="small" id="l-rec-n">녹화는 선택이에요. 켠 사람 폰에서만 녹화되고, 1~3단계 점수가 나오면 자동 저장돼요.</div>
+  <div class="small" id="l-rec-n">녹화는 선택이에요. 켠 사람 폰에서만 녹화되고, 1~3단계 점수가 나오면 자동 저장돼요. (순위표는 3명이 할 때만 기록돼요)</div>
   <button id="b-leave" class="ghost">나가기</button>
 </section>
 
@@ -751,7 +751,7 @@ function hostTick(dt,now){
   // 플레이어 이동 / 썰기 / 설거지
   for(const id in S.pl){
     const p=S.pl[id];
-    if(now-(p.tin||0)>700) p.in={dx:0,dy:0,b:0,a:0};
+    if(now-(p.tin||0)>1100) p.in={dx:0,dy:0,b:0,a:0};
     if(p.in.a){ const l=Math.hypot(p.in.dx,p.in.dy); if(l>=.1){ p.fx=p.in.dx/l; p.fy=p.in.dy/l; } p.mv=false; }
     else { const oth=[]; for(const q in S.pl) if(q!==id) oth.push([S.pl[q].x,S.pl[q].y]); if(S.hg===1&&S.stg===3) oth.push(inspPos(S.hgT)); stepMove(p,p.in.dx,p.in.dy,dt,oth); }
     // B: 꾹 누르면 계속, 톡 누르면 한 번에 25% (4번 톡톡), 소화기는 꾹 누른 채 양옆으로 문지르면 빨리 꺼져요
@@ -1719,6 +1719,7 @@ async function onMainEnd(){
   const names=Object.values(S.pl).map(p=>p.name);
   const teamR=(S.tm||names.join('·')).slice(0,40), ssR=(S.ss||[0,0,0]).slice();
   if(SOLO||FORCE_LOCAL){ S.saved=SOLO?'solo':'local'; sendLobby(); if(QS.get('rptest')&&RPON) rpDone(await rpSave(teamR,names,S.sc,ssR)); else rpReset(); return; }
+  if(names.length!==3){ S.saved=names.length>3?'n4':'nx'; sendLobby(); if(RPON) rpDone(await rpSave(teamR,names,S.sc,ssR)); else rpReset(); return; }
   S.saved='wait'; sendLobby();
   try{
     const team=teamR;
@@ -1914,8 +1915,11 @@ function localUpdate(dt,now){
     if(IN.a){ if(IN.dx||IN.dy){ p.fx=IN.dx; p.fy=IN.dy; } p.mv=false; }
     else { const tmp={x:p.mx,y:p.my,fx:p.fx,fy:p.fy,mv:false}; { const oth=[]; for(const q in S.pl) if(q!==MYID) oth.push([S.pl[q].rx,S.pl[q].ry]); if(S.hg===1&&S.stg===3) oth.push(inspPos(S.hgT)); stepMove(tmp,IN.dx,IN.dy,dt,oth); }
       p.mx=tmp.x; p.my=tmp.y; p.mv=tmp.mv; if(tmp.mv){ p.fx=tmp.fx; p.fy=tmp.fy; } }
-    const ch=IN.dx!==lastSent.dx||IN.dy!==lastSent.dy||IN.b!==lastSent.b||IN.a!==lastSent.a||IN.bt!==lastSent.bt||IN.sw-lastSent.sw>6;
-    if((ch&&now-lastSentT>45)||now-lastSentT>250){ lastSent={dx:IN.dx,dy:IN.dy,b:IN.b,a:IN.a,bt:IN.bt,sw:IN.sw}; lastSentT=now; send({t:'in',dx:IN.dx,dy:IN.dy,b:IN.b,a:IN.a,bt:IN.bt,sw:IN.sw}); }
+    // 조이스틱을 계속 움직여도 메시지가 폭주하지 않게: 방향이 눈에 띄게 바뀔 때만, 최소 90ms 간격으로 보내요
+    const big=Math.abs(IN.dx-lastSent.dx)>.22||Math.abs(IN.dy-lastSent.dy)>.22||((IN.dx||IN.dy)?0:(lastSent.dx||lastSent.dy)?1:0);
+    const ch=big||IN.b!==lastSent.b||IN.a!==lastSent.a||IN.bt!==lastSent.bt||IN.sw-lastSent.sw>6;
+    const urgent=IN.b!==lastSent.b||IN.a!==lastSent.a||IN.bt!==lastSent.bt||(!(IN.dx||IN.dy)&&(lastSent.dx||lastSent.dy));
+    if((ch&&now-lastSentT>(urgent?35:90))||now-lastSentT>400){ lastSent={dx:IN.dx,dy:IN.dy,b:IN.b,a:IN.a,bt:IN.bt,sw:IN.sw}; lastSentT=now; send({t:'in',dx:IN.dx,dy:IN.dy,b:IN.b,a:IN.a,bt:IN.bt,sw:IN.sw}); }
   }
 }
 function smooth(dt){
@@ -2027,7 +2031,7 @@ async function renderResult(){
 }
 async function updSave(){
   const sv=S.saved, key=sv+'|'+S.sc; if(key===lbShown) return; lbShown=key;
-  const m={wait:'기록을 저장하는 중…',ok:'✅ 순위표에 기록됐어요!',fail:'⚠️ 기록을 저장하지 못했어요 (SQL 설정을 확인해 주세요)',solo:'혼자 해보기는 기록되지 않아요',local:'미리보기에서는 기록되지 않아요','':'기록을 저장하는 중…'};
+  const m={wait:'기록을 저장하는 중…',ok:'✅ 순위표에 기록됐어요!',fail:'⚠️ 기록을 저장하지 못했어요 (SQL 설정을 확인해 주세요)',solo:'혼자 해보기는 기록되지 않아요',n4:'4명이 한 판은 순위표에 기록되지 않아요 (3명일 때만 기록돼요)',nx:'순위표는 3명일 때만 기록돼요',local:'미리보기에서는 기록되지 않아요','':'기록을 저장하는 중…'};
   $('#r-save').textContent=m[sv]||'';
   if(sv==='ok'){
     try{
