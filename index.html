@@ -744,7 +744,7 @@ function hostTick(dt,now){
   if(S.ph==='pcount'||S.ph==='mcount'){
     S.cdT+=dt; const left=3-Math.floor(S.cdT);
     if(left!==S.cd){ S.cd=left; ev({k:'count'}); }
-    if(S.cdT>=3){ S.ph=S.kind; S.cd=0; newOrder(); newOrder(); ev({k:'go'}); }
+    if(S.cdT>=3){ S.ph=S.kind; S.cd=0; newOrder(); newOrder(); if(S.kind==='main'){ newOrder(); newOrder(); } ev({k:'go'}); }
     return;
   }
   if(!PH_PLAY.includes(S.ph)) return;
@@ -799,7 +799,8 @@ function hostTick(dt,now){
   // 주문
   S.spawnT+=dt;
   const sgi=Math.max(1,S.stg||1)-1, gap=S.kind==='prac'?24:Math.max([14,10.5,8.5][sgi],[20,15,12][sgi]-(S.total-S.tl)/45);   // 단계가 올라갈수록 더 자주
-  if(S.spawnT>=gap && S.od.length<(sgi===0?3:4)){ S.spawnT=0; newOrder(); }
+  if(S.kind==='main'&&S.od.length<4&&S.spawnT>=1.2){ S.spawnT=0; newOrder(); }   // 본 게임 1~3단계: 주문서는 항상 4개 유지
+  else if(S.kind!=='main'&&S.spawnT>=gap && S.od.length<(sgi===0?3:4)){ S.spawnT=0; newOrder(); }
   else if(S.od.length===0 && S.spawnT>3){ S.spawnT=0; newOrder(); }
   for(let i=S.od.length-1;i>=0;i--){ const o=S.od[i]; o.left-=dt; if(o.left<=0){ S.od.splice(i,1); S.miss++; ev({k:'miss'}); } }
   // 위생검사: 경기 중간쯤 사이렌 → 5초 뒤 바닥에 남은 재료 1개당 -1점
