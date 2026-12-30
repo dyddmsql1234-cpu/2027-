@@ -182,12 +182,17 @@ body.rpv #rp-bar #rp-close{display:inline-block}
 body.rpv #rp-info{max-width:60vw;font-size:12px;opacity:1}
 #adm select{background:#3a2766;color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:2px 6px}
 .adr button.sm{padding:4px 8px;font-size:13px}
+
+body.ingame #b-big{top:136px;left:8px;transform:none;font-size:13px;padding:5px 12px}
+#ios-tip{display:none;position:fixed;left:8px;right:8px;bottom:8px;z-index:95;background:#fff3c4;color:#4a2a00;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.45);align-items:center;gap:10px}
+#ios-tip button{flex:none;border:0;background:#4a2a00;color:#fff;border-radius:10px;padding:8px 12px;font-size:14px}
 </style>
 <script>window.SB_CFG={url:"https://ohvsrigjqkkjirevfjsu.supabase.co",key:"sb_publishable_O-Si-eHX3DngvhNbZaILwA_4c5ee3Pd"};</script>
 </head><body>
 <div id="app">
 
 <button id="b-big">⛶ 크게 보기</button>
+<div id="ios-tip"><span>아이폰은 아래 <b>공유 버튼 → [홈 화면에 추가]</b>로 만든 아이콘으로 열면 처음부터 꽉 찬 큰 화면이에요.</span><button id="ios-x">닫기</button></div>
 <section class="scr on" id="s-title">
   <div class="logo"><div class="sunlogo"></div><h1>새해 떡국 주방</h1><p>낮과밤 · 3~4명이 함께 끓이는 해돋이 떡국</p></div>
   <div class="card">
@@ -1425,7 +1430,9 @@ const MYID=(()=>{ try{ let v=sessionStorage.getItem('tk-id'); if(!v){ v=rid(); s
 let NAME='', AV=Object.assign({},AV_DEF);
 let returned=false, hiddenAt=0;
 function updBig(){ const b=document.getElementById('b-big'); if(!b) return; const fs=!!(document.fullscreenElement||document.webkitFullscreenElement); const small=Math.min(innerWidth,innerHeight)<300||innerWidth*innerHeight<250000;
-  b.style.display=(!fs&&curScreen!=='s-result'&&(returned||small||(innerHeight>innerWidth&&curScreen==='s-game')))?'block':'none'; }
+  b.style.display=(!fs&&curScreen!=='s-result'&&(returned||small||(innerHeight>innerWidth&&curScreen==='s-game')))?'block':'none';
+  document.body.classList.toggle('ingame',curScreen==='s-game');
+  try{ const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1); const sa=navigator.standalone||matchMedia('(display-mode: standalone)').matches; const t=document.getElementById('ios-tip'); if(t) t.style.display=(ios&&!sa&&curScreen==='s-title'&&!localStorage.getItem('tk-ios-x'))?'flex':'none'; }catch(e){} }
 let IS_HOST=false, ROOM='', SOLO=false, joined=false, lastHost=0, curScreen='s-title', shownPh='', probing=false, probeTaken=false;
 const SBC=window.SB_CFG||null;
 const QS=new URLSearchParams(location.search);
@@ -1507,7 +1514,7 @@ function addTimer(fn,ms){ const h=setInterval(fn,ms); timers.push(h); return h; 
 function clearTimers(){ timers.forEach(clearInterval); timers=[]; }
 
 /* ===================== 화면 전환 ===================== */
-function show(id){ curScreen=id; try{ updRec(); }catch(e){} $$('.scr').forEach(s=>s.classList.toggle('on',s.id===id)); $('#b-mute').style.display=id==='s-game'?'none':''; setTimeout(updMicBtn,0); if(id==='s-game') setTimeout(fitCanvas,0); }
+function show(id){ curScreen=id; try{ updRec(); }catch(e){} try{ updBig(); }catch(e){} $$('.scr').forEach(s=>s.classList.toggle('on',s.id===id)); $('#b-mute').style.display=id==='s-game'?'none':''; setTimeout(updMicBtn,0); if(id==='s-game') setTimeout(fitCanvas,0); }
 async function tryLandscape(){ try{ if(!document.fullscreenElement&&document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); if(screen.orientation&&screen.orientation.lock) await screen.orientation.lock('landscape'); }catch(e){} }
 function setErr(m){ $('#t-err').textContent=m||''; }
 
@@ -2083,6 +2090,7 @@ function init(){
   $('#t-prev').onclick=()=>{ if(tutIdx>0){ tutIdx--; renderTut(); } }; $('#t-next').onclick=tutNext;
   $('#b-mute').textContent=MUTE?'🔇':'🔊'; $('#b-mute').onclick=()=>{ MUTE=!MUTE; try{ localStorage.setItem('tk-mute',MUTE?'1':'0'); }catch(e){} $('#b-mute').textContent=MUTE?'🔇':'🔊'; };
   const rm=QS.get('room'); if(rm&&/^\d{4}$/.test(rm)){ $('#code').value=rm; setErr('방 코드가 입력되어 있어요. 닉네임을 정하고 [참가]를 눌러요!'); }
+  $('#ios-x').onclick=()=>{ try{ localStorage.setItem('tk-ios-x','1'); }catch(e){} updBig(); };
   $('#b-big').onclick=async()=>{ returned=false; await tryLandscape(); if(!document.fullscreenElement&&!document.webkitFullscreenElement){ const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1); const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches; toast(ios&&!standalone?'아이폰은 공유 버튼 → [홈 화면에 추가]로 열면 화면이 꽉 차요. 지금은 주소창 [AA] → [도구 막대 숨기기]도 돼요':'폰을 가로로 돌려서 크게 봐요',ios&&!standalone?6000:2000); } fitCanvas(); updBig(); };
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){ hiddenAt=performance.now(); return; }
