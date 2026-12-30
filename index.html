@@ -1583,6 +1583,7 @@ function leaveRoom(silent){
   try{ $('#xconf').classList.remove('on'); }catch(e){}
   if(NET){ if(IS_HOST) send({t:'closed'}); else send({t:'leave'}); setTimeout(()=>{},0); }
   const n=NET; NET=null; setTimeout(()=>{ try{ n&&n.close(); }catch(e){} },150);
+  if(hbIv){ clearInterval(hbIv); hbIv=null; }
   voiceStop(); clearTimers(); IS_HOST=false; joined=false; G=null; S=newState(); shownPh=''; ROOM=''; SOLO=false;
   setRec(false); show('s-title'); $('#b-create').disabled=$('#b-solo').disabled=$('#b-join').disabled=false; if(!silent) setErr('');
 }
@@ -1600,13 +1601,16 @@ function hostMsg(m){
   switch(m.t){
     case 'probe': send({t:'taken'}); break;
     case 'hello':{
-      let p=S.pl[m.f], isNew=!p;
+      let p=S.pl[m.f], isNew=!p, chg=false;
       if(!p){
         if(S.ph!=='lobby'){ send({t:'busy',to:m.f}); break; }
+        // 같은 이름으로 다시 들어왔는데 예전 접속(소식 끊긴 유령)이 남아 있으면 정리 → 내가 둘로 보이는 것 방지
+        const nm=String(m.name||'손님').slice(0,8);
+        Object.keys(S.pl).forEach(id=>{ const o=S.pl[id]; if(id!==MYID&&o.name===nm&&now-o.seen>8000){ delete S.pl[id]; delete S.ready[id]; } });
         const sl=freeSlot(); if(sl<0){ send({t:'full',to:m.f}); break; }
         p=S.pl[m.f]=makePlayer(m.f,String(m.name||'손님').slice(0,8),m.av,sl);
-      } else { if(S.ph==='lobby'){ p.name=String(m.name||p.name).slice(0,8); p.av=cleanAv(m.av); } }
-      p.seen=now; if(isNew||S.ph==='lobby') sendLobby(); break; }
+      } else { if(S.ph==='lobby'){ const nn=String(m.name||p.name).slice(0,8), na=cleanAv(m.av); chg=(nn!==p.name||JSON.stringify(na)!==JSON.stringify(p.av)); p.name=nn; p.av=na; } }
+      p.seen=now; if(isNew||chg) sendLobby(); break; }
     case 'ready': if(S.pl[m.f]){ S.ready[m.f]=true; S.pl[m.f].seen=now; sendLobby(); maybeStartPractice(); maybeStartNext(); } break;
     case 'in': { const p=S.pl[m.f]; if(p){ p.in={dx:+m.dx||0,dy:+m.dy||0,b:m.b?1:0,a:m.a?1:0}; p.tin=now; p.seen=now;
       const bt=m.bt|0, sw=+m.sw||0; if(p.btSeen===undefined){ p.btSeen=bt; p.swSeen=sw; }
@@ -1627,10 +1631,12 @@ function clientMsg(m){
     case 'closed': if(joined){ leaveRoom(true); setErr('방장이 나가서 방이 닫혔어요'); } break;
   }
 }
+let hbIv=null;
+function hbStart(){ if(hbIv) clearInterval(hbIv); hbIv=setInterval(()=>{ if(NET&&joined&&!IS_HOST) send({t:'hello',name:NAME,av:AV}); },4000); }
 function applyLobby(m){
   const ids=m.pl.map(p=>p.id);
   if(!ids.includes(MYID)){ if(joined){ leaveRoom(true); setErr('방에서 연결이 끊겼어요. 코드를 다시 입력해 참가해 주세요.'); } return; }
-  if(!joined){ joined=true; addTimer(()=>send({t:'hello',name:NAME,av:AV}),2500); $('#b-join').disabled=false; setErr(''); voiceStart(); }
+  if(!joined){ joined=true; addTimer(()=>send({t:'hello',name:NAME,av:AV}),2500); hbStart(); $('#b-join').disabled=false; setErr(''); voiceStart(); }
   S.host=m.host; S.tm=m.tm; S.rd=m.rd; S.rn=m.rn; S.psc=m.psc; S.sc=m.sc; S.miss=m.ms; S.saved=m.saved; S.kind=m.k; S.total=m.tot||(m.k==='main'?180:120); S.stg=m.sg|0; S.ss=m.ss||[0,0,0];
   m.pl.forEach(q=>{ let p=S.pl[q.id]; if(!p) p=S.pl[q.id]=makePlayer(q.id,q.name,q.av,q.slot); p.name=q.name; p.av=cleanAv(q.av); p.slot=q.slot; });
   Object.keys(S.pl).forEach(id=>{ if(!ids.includes(id)) delete S.pl[id]; });
@@ -1679,7 +1685,7 @@ function startHostLoops(){
     if(S.ph!==lastPh){ lastPh=S.ph; if(!PH_ROUND.includes(S.ph)){ lobT=0; sendLobby(); } }
     if(PH_ROUND.includes(S.ph)){ if(snapT>=.1){ snapT=0; const sm=makeSnap(); send(sm); rpFrame(sm); } }
     else if(lobT>=1){ lobT=0; // 멈춘 접속자 정리(로비/튜토리얼)
-      if(S.ph==='lobby'||S.ph==='tut'||S.ph==='bridge'){ let ch=false; Object.keys(S.pl).forEach(id=>{ if(id!==MYID&&now-S.pl[id].seen>60000){ delete S.pl[id]; delete S.ready[id]; ch=true; } }); if(ch){ maybeStartPractice(); maybeStartNext(); } }
+      if(S.ph==='lobby'||S.ph==='tut'||S.ph==='bridge'){ let ch=false; Object.keys(S.pl).forEach(id=>{ if(id!==MYID&&now-S.pl[id].seen>45000){ delete S.pl[id]; delete S.ready[id]; ch=true; } }); if(ch){ maybeStartPractice(); maybeStartNext(); } }
       sendLobby(); }
     syncPhase();
   },33);
