@@ -1716,8 +1716,10 @@ async function onMainEnd(){
 function rpDone(res){ window.RPRES=res; if(res==='ok') toast('🎬 경기 기록이 저장됐어요',2600); else if(res==='fail') toast('경기 기록은 저장하지 못했어요',2600); }
 async function fetchBoard(){
   if(FORCE_LOCAL) return null;
-  const r=await fetch(SBC.url+'/rest/v1/tteok_scores?select=team_name,members,score,players,created_at&order=score.desc,created_at.asc&limit=200',{headers:{apikey:SBC.key,Authorization:'Bearer '+SBC.key}});
-  if(!r.ok) throw new Error('lb'); return r.json();
+  if(!SBC||!SBC.url) throw new Error('주소/키 설정이 게임 파일에 없어요');
+  let r; try{ r=await fetch(SBC.url+'/rest/v1/tteok_scores?select=team_name,members,score,players,created_at&order=score.desc,created_at.asc&limit=200',{headers:{apikey:SBC.key,Authorization:'Bearer '+SBC.key}}); }catch(e){ throw new Error('서버에 연결 안 됨 ('+String(SBC.url).replace(/^https?:\/\//,'').slice(0,12)+'…)'); }
+  if(!r.ok){ let t=''; try{ const j=await r.json(); t=(j.code||'')+' '+(j.message||''); }catch(e){} throw new Error('응답 '+r.status+' '+t.slice(0,90)); }
+  return r.json();
 }
 const MEDAL=['🥇','🥈','🥉'];
 function ranks(rows){ const r=[]; rows.forEach((x,i)=>{ r.push(i>0&&x.score===rows[i-1].score?r[i-1]:i+1); }); return r; }
@@ -1737,7 +1739,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 async function showBoard(){
   $('#modal').classList.add('on'); const box=$('#m-lb'); box.textContent='불러오는 중…';
   if(FORCE_LOCAL){ box.innerHTML='<div class="small">순위표는 실제 사이트에서만 볼 수 있어요.</div>'; return; }
-  try{ const rows=await fetchBoard(); box.innerHTML=(rows.length?'<div class="pod">'+podHtml(rows)+'</div>':'')+lbHtml(rows,null,0); }catch(e){ box.innerHTML='<div class="small">순위표를 불러오지 못했어요.<br>(Supabase 설정을 아직 안 했다면 안내문의 SQL을 먼저 실행해 주세요)</div>'; }
+  try{ const rows=await fetchBoard(); box.innerHTML=(rows.length?'<div class="pod">'+podHtml(rows)+'</div>':'')+lbHtml(rows,null,0); }catch(e){ box.innerHTML='<div class="small">순위표를 불러오지 못했어요.<br>(Supabase 설정을 아직 안 했다면 안내문의 SQL을 먼저 실행해 주세요)<br><br>원인: '+String(e&&e.message||e).replace(/[<>&]/g,'')+'</div>'; }
 }
 
 /* ===================== 위상(화면) 동기화 ===================== */
