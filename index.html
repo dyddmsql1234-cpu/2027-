@@ -1679,9 +1679,12 @@ function applySnap(m){
     const p=S.pl[r[0]]; if(!p) return;
     p.x=r[1]; p.y=r[2]; p.hold=r[5]||null; p.ch=r[7]|0;
     if(r[0]===MYID){
-      const snapAll=prevPh!==S.ph||!PH_PLAY.includes(S.ph)||Math.hypot(p.x-p.mx,p.y-p.my)>1.4;
+      // 방장 위치는 통신 지연만큼 늦게 도착해요. 움직이는 중에는 그 차이를 "오차"로 보고 끌어당기면 뒤로 밀리는 느낌이 나서,
+      // 움직이는 중엔 큰 어긋남(벽/충돌 불일치)일 때만 보정하고, 멈추면 빠르게 맞춰요.
+      const err=Math.hypot(p.x-p.mx,p.y-p.my), moving=(now-(IN.t||0)<=300);
+      const snapAll=prevPh!==S.ph||!PH_PLAY.includes(S.ph)||err>(moving?3.2:1.4);
       if(snapAll){ p.mx=p.x; p.my=p.y; p.fx=r[3]; p.fy=r[4]; }
-      else { const k=(now-(IN.t||0)>300)?.3:.03; p.mx+=(p.x-p.mx)*k; p.my+=(p.y-p.my)*k; }
+      else { const k=moving?(err>1.8?.06:0):.3; if(k){ p.mx+=(p.x-p.mx)*k; p.my+=(p.y-p.my)*k; } }
     } else { p.fx=r[3]; p.fy=r[4]; p.mv=!!r[6]; }
   });
   (m.ev||[]).forEach(handleEv);
